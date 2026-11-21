@@ -1,7 +1,7 @@
 import { getDb, closeDb } from './db/index.js';
 import { startMcpServer } from './mcp/index.js';
 import { startWebServer } from './web/index.js';
-import { bootstrapFromEnv, needsBootstrap } from './db/bootstrap.js';
+import { bootstrapFromEnv } from './db/bootstrap.js';
 import { getConfig } from './config/index.js';
 
 async function main(): Promise<void> {
@@ -10,12 +10,16 @@ async function main(): Promise<void> {
   // Initialize database
   getDb();
 
-  // First run: create the initial admin from WAYPOINT_ADMIN_EMAIL (no-op once any user exists)
-  const created = bootstrapFromEnv();
+  // First run: create the initial admin (default login admin / password, changed at first login)
+  const created = config.webEnabled ? bootstrapFromEnv() : null;
   if (created) {
-    console.error(`Created initial admin ${created.admin.email} (user id ${created.admin.id}) in "${created.organization.name}".`);
-  } else if (config.webEnabled && needsBootstrap()) {
-    console.error('No users yet. Set WAYPOINT_ADMIN_EMAIL (and restart) or run `npm run init -- --email you@example.com`.');
+    console.error(`Created initial admin "${created.admin.email}" in "${created.organization.name}" (user id ${created.admin.id}).`);
+    if (created.usesDefaultPassword) {
+      console.error('Default login is admin / password. You will be required to change the password at first login.');
+      if (config.webHost !== '127.0.0.1') {
+        console.error('WARNING: the web UI is network-reachable while the default password is active. Sign in and change it now.');
+      }
+    }
   }
   if (config.webEnabled && config.webSessionSecret === 'change-me-in-production' && config.webHost !== '127.0.0.1') {
     console.error('WARNING: WAYPOINT_SESSION_SECRET is the default value. Set a long random secret.');

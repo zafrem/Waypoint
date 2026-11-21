@@ -103,6 +103,17 @@ export function importFromJson(data: JsonExport, options?: ImportOptions): void 
     throw new Error(`Unsupported JSON export version: ${data.version}`);
   }
 
+  // Exports carry no password hashes; keep the existing ones for users that reappear (matched by email).
+  const savedPasswords = new Map(
+    (
+      db.prepare('SELECT email, password_hash, must_change_password FROM users WHERE password_hash IS NOT NULL').all() as {
+        email: string;
+        password_hash: string;
+        must_change_password: number;
+      }[]
+    ).map((r) => [r.email, r])
+  );
+
   // Start transaction
   const transaction = db.transaction(() => {
     if (opts.clearExisting) {
@@ -189,6 +200,11 @@ export function importFromJson(data: JsonExport, options?: ImportOptions): void 
         opts.preserveTimestamps ? user.createdAt : now,
         opts.preserveTimestamps ? user.updatedAt : now
       );
+    }
+
+    const restorePassword = db.prepare('UPDATE users SET password_hash = ?, must_change_password = ? WHERE email = ?');
+    for (const [email, saved] of savedPasswords) {
+      restorePassword.run(saved.password_hash, saved.must_change_password, email);
     }
 
     // Import goals

@@ -3,9 +3,13 @@ import { createOrganization, getRootOrganizations } from '../models/organization
 import { createUser } from '../models/user.js';
 import { createRoles, ROLE_IDS } from './seed.js';
 import { Organization, User } from '../models/types.js';
+import { DEFAULT_ADMIN_PASSWORD, DEFAULT_ADMIN_USERNAME, setUserPassword } from '../services/password.js';
 
 export interface BootstrapInput {
-  email: string;
+  /** Login name of the admin: an email address, or omit for the default `admin`. */
+  email?: string;
+  /** Initial password. Omit for the default (`password`), which must be changed at first login. */
+  password?: string;
   name?: string;
   orgName?: string;
 }
@@ -13,6 +17,8 @@ export interface BootstrapInput {
 export interface BootstrapResult {
   organization: Organization;
   admin: User;
+  /** True when the admin has the default credentials and must change the password at first login. */
+  usesDefaultPassword: boolean;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -29,9 +35,9 @@ export function needsBootstrap(): boolean {
  * an admin to a running instance.
  */
 export function bootstrapAdmin(input: BootstrapInput): BootstrapResult | null {
-  const email = input.email?.trim().toLowerCase();
-  if (!email || !EMAIL.test(email)) {
-    throw new Error('A valid admin email address is required.');
+  const email = input.email?.trim().toLowerCase() || DEFAULT_ADMIN_USERNAME;
+  if (email !== DEFAULT_ADMIN_USERNAME && !EMAIL.test(email)) {
+    throw new Error('The admin login must be a valid email address (or omitted for "admin").');
   }
   if (!needsBootstrap()) return null;
 
@@ -53,16 +59,25 @@ export function bootstrapAdmin(input: BootstrapInput): BootstrapResult | null {
       isAdmin: true,
       isLeader: true,
     });
-    return { organization, admin };
+    const usesDefaultPassword = !input.password;
+    if (usesDefaultPassword) {
+      setUserPassword(admin.id, DEFAULT_ADMIN_PASSWORD, { mustChange: true, skipPolicy: true });
+    } else {
+      setUserPassword(admin.id, input.password!);
+    }
+    return { organization, admin, usesDefaultPassword };
   })();
 }
 
-/** Bootstrap from WAYPOINT_ADMIN_EMAIL / _NAME / WAYPOINT_ORG_NAME when the instance is empty. */
+/**
+ * Create the first admin when the instance has no users. WAYPOINT_ADMIN_EMAIL / _PASSWORD / _NAME and
+ * WAYPOINT_ORG_NAME override the defaults (admin / password, which must be changed at first login).
+ */
 export function bootstrapFromEnv(): BootstrapResult | null {
-  const email = process.env.WAYPOINT_ADMIN_EMAIL;
-  if (!email || !needsBootstrap()) return null;
+  if (!needsBootstrap()) return null;
   return bootstrapAdmin({
-    email,
+    email: process.env.WAYPOINT_ADMIN_EMAIL,
+    password: process.env.WAYPOINT_ADMIN_PASSWORD,
     name: process.env.WAYPOINT_ADMIN_NAME,
     orgName: process.env.WAYPOINT_ORG_NAME,
   });

@@ -37,26 +37,27 @@ cd Waypoint
 npm install            # required first: the build needs the TypeScript compiler
 npm run build
 
-# Create the first admin (and your root organization) on an empty database
-npm run init -- --email you@example.com --name "Your Name" --org "Your Company"
-
-WAYPOINT_USER_ID=<admin user id printed by init> npm start
+# Start (the first run creates the initial admin automatically)
+npm start
 ```
 
-Open http://localhost:3000 and log in with the admin email. Add organizations, users and goals from the admin pages. `npm run init` only works on an empty database, so it cannot be used to add an admin later.
+Open http://localhost:3000 and sign in with the default admin: **`admin` / `password`**. You are required to set a new password (at least 10 characters) before you can do anything else. Then add organizations, users and goals from the admin pages.
 
-> `npm run seed` loads the **Acme Corp demo data** (including `admin@acme.com`) and **wipes the database**. Use it to try Waypoint out, never on a real instance.
+The initial admin is only created while the database has no users. To choose the login and password up front, run `npm run init -- --email you@example.com --password "a long password" --name "Your Name" --org "Your Company"` before the first start (or set `WAYPOINT_ADMIN_EMAIL` / `WAYPOINT_ADMIN_PASSWORD`); a password you choose yourself is not forced to change. The MCP server runs as a user id, printed in the startup log; set it as `WAYPOINT_USER_ID`.
+
+Forgot an admin password, or imported data without one? Run `npm run set-password -- --email admin --password "new long password"` on the server.
+
+> `npm run seed` loads the **Acme Corp demo data** (including the admin `admin@acme.com` / `password`) and **wipes the database**. Use it to try Waypoint out, never on a real instance.
 
 ### Option B: Docker
 
 ```bash
 curl -O https://raw.githubusercontent.com/zafrem/Waypoint/main/docker-compose.yml
-export WAYPOINT_ADMIN_EMAIL=you@example.com
 export WAYPOINT_SESSION_SECRET=$(openssl rand -hex 32)
 docker compose up -d
 ```
 
-The image is [`zafrem/waypoint`](https://hub.docker.com/r/zafrem/waypoint) (built by the release workflow on each `v*` tag); data lives in the `waypoint-data` volume. The initial admin is created on first start from `WAYPOINT_ADMIN_EMAIL`. The container runs the web UI only. To attach an MCP client to it, run the stdio server inside the container:
+The image is [`zafrem/waypoint`](https://hub.docker.com/r/zafrem/waypoint) (built by the release workflow on each `v*` tag); data lives in the `waypoint-data` volume. The initial admin is created on first start: log in as `admin` / `password` and change the password when asked (or set `WAYPOINT_ADMIN_EMAIL` and `WAYPOINT_ADMIN_PASSWORD` beforehand). Because the container listens on all interfaces, sign in and change the default password right after starting it. The container runs the web UI only. To attach an MCP client to it, run the stdio server inside the container:
 
 ```json
 {
@@ -72,7 +73,9 @@ The image is [`zafrem/waypoint`](https://hub.docker.com/r/zafrem/waypoint) (buil
 
 ### Security notes
 
-- **Login is by email only (no password).** Anyone who can reach the web UI and knows an email can sign in as that user. That is why the UI listens on `127.0.0.1` by default (`WAYPOINT_WEB_HOST`; the Docker image uses `0.0.0.0`). Only expose it behind a VPN, a trusted network or an authenticating reverse proxy.
+- **Admins sign in with a password; other users sign in by email alone** until an admin sets a password for them (`npm run set-password`). Anyone who can reach the UI and knows a non-admin's email can sign in as that user, so keep the UI on `127.0.0.1` (the default; `WAYPOINT_WEB_HOST`, and the Docker image uses `0.0.0.0`) or behind a VPN or authenticating proxy.
+- The default `admin` / `password` is only valid until the first login changes it; nothing else is reachable until then. Do not leave a fresh network-exposed instance sitting with the default password.
+- Passwords are stored as salted scrypt hashes. Failed logins are throttled (5 per email and per IP per 15 minutes, in memory).
 - Set `WAYPOINT_SESSION_SECRET` to a long random value.
 - Exports (`/settings/export`) contain all data; treat them as sensitive.
 
@@ -210,7 +213,7 @@ Standards are inherited from the organization's parents plus its current goals, 
 
 ### Saving, loading, and sharing data
 
-Admins can use **Settings → Save & Share Data** to download all data as one JSON file (`/settings/export`) or upload such a file to restore it (`/settings/import`). Import replaces all current data, signs everyone out, and is rejected if the file has no admin user. The CLI equivalents are `npm run export` and `npm run import`. To share only an organization's terminology, use **Export YAML** (Fideslang YAML, pasteable into another instance's organization edit page) or **Download Skill** on its page.
+Admins can use **Settings → Save & Share Data** to download all data as one JSON file (`/settings/export`) or upload such a file to restore it (`/settings/import`). Import replaces all current data and signs everyone out. Exports carry no passwords; existing passwords are kept for users matched by email, and the import is rejected unless the file contains an admin that already has a password. The CLI equivalents are `npm run export` and `npm run import`. To share only an organization's terminology, use **Export YAML** (Fideslang YAML, pasteable into another instance's organization edit page) or **Download Skill** on its page.
 
 ## Quarterly and Annual Goals
 

@@ -5,6 +5,7 @@ import { createGoal, currentPeriods } from '../models/goal.js';
 import { addParticipant, setPlan } from '../models/participant.js';
 import { raiseGrayArea } from '../models/grayArea.js';
 import { createRole } from '../models/role.js';
+import { DEFAULT_ADMIN_PASSWORD, setUserPassword } from '../services/password.js';
 
 // Organization IDs
 const ORG_IDS = {
@@ -81,6 +82,9 @@ export function seedDatabase(): void {
 
   // Create users
   createUsers();
+
+  // Demo admin can sign in with the default password (demo data only; never seed a real instance)
+  setUserPassword(USER_IDS.ADMIN, DEFAULT_ADMIN_PASSWORD, { skipPolicy: true });
 
   // Create goals
   createGoals();

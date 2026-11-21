@@ -2,6 +2,7 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 import { getValidSessionByToken } from '../../models/webSession.js';
 import { getUserById } from '../../models/user.js';
 import { getOrCreateUserPreferences } from '../../models/userPreferences.js';
+import { mustChangePassword } from '../../services/password.js';
 import { User, UserPreferences } from '../../models/types.js';
 
 const SESSION_COOKIE_NAME = 'waypoint_session';
@@ -56,6 +57,11 @@ export async function authMiddleware(
   if (!user) {
     clearSessionCookie(reply);
     return reply.redirect('/auth/login');
+  }
+
+  // Default credentials: nothing else is reachable until the password is changed.
+  if (mustChangePassword(user.id)) {
+    return reply.redirect('/auth/change-password');
   }
 
   request.user = user;

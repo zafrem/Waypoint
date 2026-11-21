@@ -4,6 +4,7 @@ import { unlinkSync, existsSync } from 'fs';
 import { closeDb, getDb } from '../db/index.js';
 import { bootstrapAdmin, bootstrapFromEnv, needsBootstrap } from '../db/bootstrap.js';
 import { getUserByEmail } from '../models/user.js';
+import { hasPassword, mustChangePassword } from '../services/password.js';
 import { buildUserContext } from '../services/context.js';
 
 const DB = './waypoint-bootstrap-test.db';
@@ -16,7 +17,7 @@ test('First-run bootstrap creates the initial admin once', async (t) => {
 
   await t.test('empty instance needs bootstrap; invalid email is rejected', () => {
     assert.strictEqual(needsBootstrap(), true);
-    assert.throws(() => bootstrapAdmin({ email: 'nope' }), /valid admin email/);
+    assert.throws(() => bootstrapAdmin({ email: 'nope' }), /valid email address/);
   });
 
   await t.test('creates roles, a root organization and an admin who can build MCP context', () => {
@@ -27,6 +28,9 @@ test('First-run bootstrap creates the initial admin once', async (t) => {
     assert.strictEqual(result.admin.isAdmin, true);
     assert.strictEqual(getUserByEmail('boss@example.com')?.id, result.admin.id);
     assert.ok(buildUserContext(result.admin.id));
+    assert.strictEqual(result.usesDefaultPassword, true);
+    assert.strictEqual(mustChangePassword(result.admin.id), true);
+    assert.ok(hasPassword(result.admin.id));
   });
 
   await t.test('is a no-op once a user exists, including via env', () => {

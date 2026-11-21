@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS users (
   is_admin INTEGER NOT NULL DEFAULT 0,
   is_leader INTEGER NOT NULL DEFAULT 0,
   mcp_disabled INTEGER NOT NULL DEFAULT 0,
+  password_hash TEXT,
+  must_change_password INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

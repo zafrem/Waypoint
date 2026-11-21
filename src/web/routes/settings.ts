@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { getAllAppSettings, setAppSetting, deleteAppSetting } from '../../models/appSettings.js';
 import { getConfig } from '../../config/index.js';
 import { SettingType } from '../../models/types.js';
+import { getDb } from '../../db/index.js';
 import { exportToJson, importFromJson, JsonExport } from '../../db/json-data.js';
 import { adminMiddleware } from '../middleware/admin.js';
 
@@ -77,9 +78,15 @@ export async function settingsRoutes(server: FastifyInstance): Promise<void> {
       if (!data || typeof data !== 'object' || !data.data || !Array.isArray(data.data.organizations) || !Array.isArray(data.data.users)) {
         return reply.status(400).send({ error: 'Not a Waypoint export file.' });
       }
-      // Importing clears every session, so make sure someone can still log in as an admin afterwards.
-      if (!data.data.users.some((u) => u.isAdmin)) {
-        return reply.status(400).send({ error: 'The file contains no admin user; importing it would lock everyone out.' });
+      // Importing clears every session and admins need a password, which exports do not carry. Existing
+      // passwords are kept by email, so require an imported admin that already has one.
+      const passworded = new Set(
+        (getDb().prepare('SELECT email FROM users WHERE password_hash IS NOT NULL').all() as { email: string }[]).map((r) => r.email)
+      );
+      if (!data.data.users.some((u) => u.isAdmin && passworded.has(u.email))) {
+        return reply.status(400).send({
+          error: 'The file has no admin that currently has a password; importing it would lock everyone out.',
+        });
       }
       try {
         importFromJson(data);

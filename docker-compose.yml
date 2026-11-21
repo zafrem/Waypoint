@@ -7,7 +7,9 @@ services:
     ports:
       - "3000:3000"
     environment:
-      WAYPOINT_ADMIN_EMAIL: ${WAYPOINT_ADMIN_EMAIL:?set the initial admin email}
+      # Optional. Without them the first-run login is admin / password and must be changed at first login.
+      WAYPOINT_ADMIN_EMAIL: ${WAYPOINT_ADMIN_EMAIL:-}
+      WAYPOINT_ADMIN_PASSWORD: ${WAYPOINT_ADMIN_PASSWORD:-}
       WAYPOINT_ADMIN_NAME: ${WAYPOINT_ADMIN_NAME:-Administrator}
       WAYPOINT_ORG_NAME: ${WAYPOINT_ORG_NAME:-My Organization}
       WAYPOINT_SESSION_SECRET: ${WAYPOINT_SESSION_SECRET:?set a long random secret}

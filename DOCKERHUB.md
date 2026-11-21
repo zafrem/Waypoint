@@ -8,19 +8,18 @@ Source, docs and releases: https://github.com/zafrem/Waypoint
 
 ```bash
 docker run -d --name waypoint -p 3000:3000 \
-  -e WAYPOINT_ADMIN_EMAIL=you@example.com \
   -e WAYPOINT_SESSION_SECRET=$(openssl rand -hex 32) \
   -v waypoint-data:/data \
   zafrem/waypoint:latest
 ```
 
-Open http://localhost:3000 and log in with the admin email. The initial admin is created on first start only, while the database has no users.
+Open http://localhost:3000 and sign in as **`admin` / `password`**. You must choose a new password at first login, so do this right after starting the container. The initial admin is created on first start only, while the database has no users. To pick the login and password yourself, set `WAYPOINT_ADMIN_EMAIL` and `WAYPOINT_ADMIN_PASSWORD`.
 
 Or use docker compose: https://github.com/zafrem/Waypoint/blob/main/docker-compose.yml
 
 ## Security
 
-Login is **email-only (no password)**. Do not expose the port to untrusted networks; put it behind a VPN or an authenticating reverse proxy. Always set a long random `WAYPOINT_SESSION_SECRET`.
+Admins sign in with a password; other users sign in by email alone until given a password. Do not expose the port to untrusted networks; put it behind a VPN or an authenticating reverse proxy. Always set a long random `WAYPOINT_SESSION_SECRET`.
 
 ## Using it as an MCP server
 
@@ -35,7 +34,7 @@ docker exec -i -e WAYPOINT_MCP_ENABLED=true -e WAYPOINT_WEB_ENABLED=false \
 
 | Variable | Purpose |
 |----------|---------|
-| `WAYPOINT_ADMIN_EMAIL` | Creates the initial admin on first start |
+| `WAYPOINT_ADMIN_EMAIL`, `WAYPOINT_ADMIN_PASSWORD` | Login and password of the initial admin (default `admin` / `password`, changed at first login) |
 | `WAYPOINT_ADMIN_NAME`, `WAYPOINT_ORG_NAME` | Admin name and root organization name |
 | `WAYPOINT_SESSION_SECRET` | Session secret (required, long random value) |
 | `WAYPOINT_DB_PATH` | Defaults to `/data/waypoint.db` (mount a volume at `/data`) |

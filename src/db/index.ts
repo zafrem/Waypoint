@@ -173,6 +173,13 @@ function initializeSchema(): void {
     db.exec('ALTER TABLE goals ADD COLUMN period TEXT');
     db.exec('ALTER TABLE goals ADD COLUMN parent_goal_id TEXT REFERENCES goals(id)');
   }
+  const userColumns = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+  if (!userColumns.some((c) => c.name === 'password_hash')) {
+    db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
+  }
+  if (!userColumns.some((c) => c.name === 'must_change_password')) {
+    db.exec('ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0');
+  }
   // Goal owners work on their goals: give goals that predate participants an owner row.
   db.exec(`
     INSERT OR IGNORE INTO goal_participants (goal_id, user_id, role)
