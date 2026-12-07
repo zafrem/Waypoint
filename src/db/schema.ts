@@ -8,8 +8,40 @@ CREATE TABLE IF NOT EXISTS organizations (
   ai_guidelines TEXT,
   standards TEXT,
   mcp_disabled INTEGER NOT NULL DEFAULT 0,
+  is_ai INTEGER NOT NULL DEFAULT 0,
+  agent TEXT,
+  workspace_status TEXT NOT NULL DEFAULT 'active' CHECK (workspace_status IN ('active', 'paused', 'closed')),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Saved organization setup templates (YAML document in content)
+CREATE TABLE IF NOT EXISTS org_templates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  content TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Topics: work items passed between the AI units of a workspace
+CREATE TABLE IF NOT EXISTS topics (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  org_id TEXT REFERENCES organizations(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'waiting', 'done')),
+  hops INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS topic_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  topic_id TEXT NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+  actor TEXT NOT NULL,
+  note TEXT NOT NULL,
+  created_at TEXT NOT NULL
 );
 
 -- Roles table

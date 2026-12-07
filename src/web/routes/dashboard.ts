@@ -7,6 +7,7 @@ import { Organization } from '../../models/types.js';
 interface OrgNode {
   id: string;
   name: string;
+  isAi: boolean;
   leader: { id: string; name: string; jobFunction: string | null } | null;
   goalCount: number;
   activeGoalCount: number;
@@ -28,6 +29,7 @@ function buildOrgTree(
     orgMap.set(org.id, {
       id: org.id,
       name: org.name,
+      isAi: org.isAi,
       leader: leader ? { id: leader.id, name: leader.name, jobFunction: leader.jobFunction } : null,
       goalCount: orgGoals.length,
       activeGoalCount: orgGoals.filter(g => g.status === 'in_progress').length,

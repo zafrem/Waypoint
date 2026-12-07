@@ -165,3 +165,9 @@ build/
 
 # Claude Code
 CLAUDE.md
+
+# Agent run working directories
+agent-workspaces/
+
+# waypoint.sh PID and log files
+.waypoint/

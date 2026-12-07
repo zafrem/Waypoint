@@ -42,6 +42,9 @@
     
     // Badges
     html += `<span class="org-badges">`;
+    if (node.isAi) {
+      html += `<span class="badge badge-info">AI</span>`;
+    }
     if (node.activeGoalCount > 0) {
       html += `<span class="badge badge-warning">${node.activeGoalCount} active</span>`;
     }

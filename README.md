@@ -49,6 +49,8 @@ Forgot an admin password, or imported data without one? Run `npm run set-passwor
 
 > `npm run seed` loads the **Acme Corp demo data** (including the admin `admin@acme.com` / `password`) and **wipes the database**. Use it to try Waypoint out, never on a real instance.
 
+To run it in the background instead (web UI only), use `./waypoint.sh start`, then `stop`, `restart`, `status` or `logs`. It builds first, reads `.env`, and keeps its PID and log in `.waypoint/`.
+
 ### Option B: Docker
 
 ```bash
@@ -73,6 +75,7 @@ The image is [`zafrem/waypoint`](https://hub.docker.com/r/zafrem/waypoint) (buil
 
 ### Security notes
 
+- **Creating and deleting organizations works only from the server machine** (`http://localhost:...`). This includes loading templates, adding AI units and importing data. To allow it remotely, set `WAYPOINT_ALLOW_REMOTE_ORG_MANAGEMENT=true`. Docker sees all browser traffic as remote, so set it there if you need these actions. If you run a reverse proxy on the same machine, make sure it sends `X-Forwarded-For`, or its visitors look local. An organization can be deleted only once it has no sub-organizations, users or goals.
 - **Admins sign in with a password; other users sign in by email alone** until an admin sets a password for them (`npm run set-password`). Anyone who can reach the UI and knows a non-admin's email can sign in as that user, so keep the UI on `127.0.0.1` (the default; `WAYPOINT_WEB_HOST`, and the Docker image uses `0.0.0.0`) or behind a VPN or authenticating proxy.
 - The default `admin` / `password` is only valid until the first login changes it; nothing else is reachable until then. Do not leave a fresh network-exposed instance sitting with the default password.
 - Passwords are stored as salted scrypt hashes. Failed logins are throttled (5 per email and per IP per 15 minutes, in memory).
@@ -214,6 +217,37 @@ Standards are inherited from the organization's parents plus its current goals, 
 ### Saving, loading, and sharing data
 
 Admins can use **Settings → Save & Share Data** to download all data as one JSON file (`/settings/export`) or upload such a file to restore it (`/settings/import`). Import replaces all current data and signs everyone out. Exports carry no passwords; existing passwords are kept for users matched by email, and the import is rejected unless the file contains an admin that already has a password. The CLI equivalents are `npm run export` and `npm run import`. To share only an organization's terminology, use **Export YAML** (Fideslang YAML, pasteable into another instance's organization edit page) or **Download Skill** on its page.
+
+### Organization agents
+
+For organizations marked as **AI organization** (a checkbox on the edit page, off by default and not inherited by child organizations), admins can launch an agent from the organization's page and follow its output in a terminal-style view. The agent receives the organization's inherited guidelines, current goals and vocabulary, followed by your task.
+
+```bash
+WAYPOINT_AGENTS_ENABLED=true npm start
+```
+
+- By default this runs [Claude Code](https://docs.claude.com/en/docs/claude-code) in print mode (`claude -p`), which must be installed and signed in on the server. Change it with `WAYPOINT_AGENT_COMMAND`; any program that reads a prompt from stdin works. The Docker image does not include an agent CLI.
+- Each organization gets its own working directory under `agent-workspaces/`, one run at a time, with a 10 minute time limit (`WAYPOINT_AGENT_TIMEOUT_SECONDS`).
+- **Each organization has its own agent**: choose Claude Code or Antigravity (`agy`) on its edit page. Their commands are set with `WAYPOINT_AGENT_COMMAND` and `WAYPOINT_AGY_COMMAND`.
+- To work on a real project, set `WAYPOINT_AGENT_PROJECTS="Waypoint=/path/to/Waypoint"`. The organization of that name and its units then run in that folder, one agent at a time. To let them edit files, add `--permission-mode acceptEdits` to the Claude command and `--mode accept-edits` to the agy command.
+- The **Agents** page opens several AI organizations side by side, each with its own task and output (at most 4 running at once, `WAYPOINT_AGENT_MAX_CONCURRENT`).
+- The view is output only: you cannot type into a running agent or answer its permission prompts.
+- **This runs a program with the server user's permissions and credentials.** The working directory is not a sandbox, and your own Claude Code permission settings apply. Enable it only on a machine you control. Run history is kept in memory and is lost on restart.
+
+### Organization templates
+
+Save an organization's guidelines, standards, AI flag and (optionally) sub-organizations with **Save as Template** on its page. On the **Templates** page, admins can create a new organization from a template, load it into an existing one, save it to a YAML file, or load a file from elsewhere. Users and goals are not included. Loading into an existing organization replaces its guidelines and standards (where the template has them) and AI flag, adds missing sub-organizations, and never re-enables disabled MCP access. Template guidelines are given to AI assistants, so review files from others before using them.
+
+### Workspaces and topics
+
+A workspace is any organization with AI organizations below it, for example a project with **Planning**, **Development** and **QA** units. Open it under **Workspaces**: you are the manager, each unit has its own live terminal, and work moves between them as **topics**.
+
+- Send a topic to a unit, then **Run now**, or turn on **Auto-run queued topics** (off by default and after every restart).
+- When an agent finishes, it marks the topic done, passes it to another unit (or back), or escalates it to you. It can also open further topics. Failed or unclear runs come to you.
+- Agents are told to escalate deployments, spending, deletion and other hard-to-undo actions. This is an instruction, not a technical barrier: the real limit is what permissions the agent command has.
+- After 8 handoffs without you, a topic stops and waits for you.
+- You can add an AI unit (for example DevOps) from the board. Units of a workspace share one working directory, so two of them can edit the same files.
+- By default `claude -p` cannot edit files without permission. To let development units change code, set for example `WAYPOINT_AGENT_COMMAND="claude -p --output-format stream-json --verbose --permission-mode acceptEdits"`.
 
 ## Quarterly and Annual Goals
 

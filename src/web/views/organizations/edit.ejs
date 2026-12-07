@@ -28,7 +28,22 @@ ${typeof error !== 'undefined' && error ? `<div class="alert alert-error">${esc(
       <div class="form-group">
         <label for="standards">Terminology &amp; Coding Standards</label>
         <textarea id="standards" name="standards" rows="6" placeholder="term:&#10;  - fides_key: membersrl&#10;    name: Member Serial&#10;    description: Unique identifier for a customer, consisting of 8 to 16 digits.&#10;function:&#10;  - fides_key: isValidMemberSrl(membersrl)&#10;    name: Validate Member Serial&#10;    description: Returns true if membersrl is an 8-16 digit string.">${esc(typeof standardsText !== 'undefined' ? standardsText : '')}</textarea>
-        <small class="form-help">One per line: <code>type | name | identifier | description</code> (or <code>type | name | description</code>), where type is <code>term</code>, <code>variable</code>, <code>metadata</code>, <code>function</code>, <code>document</code>, <code>ui_element</code>, or <code>template</code>. Child organizations inherit these automatically.</small>
+        <small class="form-help">Fideslang-style YAML: a top-level key per type (<code>term</code>, <code>variable</code>, <code>metadata</code>, <code>function</code>, <code>document</code>, <code>ui_element</code>, <code>template</code>), each a list of <code>fides_key</code>, <code>name</code>, <code>description</code>. Child organizations inherit these automatically.</small>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <input type="checkbox" name="isAi" value="1" ${organization.isAi ? 'checked' : ''}>
+          AI organization
+        </label>
+        <small class="form-help">This organization is an AI agent or agent team. Only AI organizations can launch an agent from their page.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="agent-choice">Agent (for AI organizations)</label>
+        <select id="agent-choice" name="agent">
+          ${Object.entries(agents).map(([key, label]) => `<option value="${key}" ${key === (organization.agent || 'claude') ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>
       </div>
 
       <div class="form-group">

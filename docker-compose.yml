@@ -12,6 +12,8 @@ services:
       WAYPOINT_ADMIN_PASSWORD: ${WAYPOINT_ADMIN_PASSWORD:-}
       WAYPOINT_ADMIN_NAME: ${WAYPOINT_ADMIN_NAME:-Administrator}
       WAYPOINT_ORG_NAME: ${WAYPOINT_ORG_NAME:-My Organization}
+      # Browser access to a container counts as remote; set true to create/delete organizations.
+      WAYPOINT_ALLOW_REMOTE_ORG_MANAGEMENT: ${WAYPOINT_ALLOW_REMOTE_ORG_MANAGEMENT:-false}
       WAYPOINT_SESSION_SECRET: ${WAYPOINT_SESSION_SECRET:?set a long random secret}
     volumes:
       - waypoint-data:/data

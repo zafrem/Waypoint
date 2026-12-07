@@ -93,10 +93,13 @@ export async function usersRoutes(server: FastifyInstance): Promise<void> {
       jobFunction?: string;
       roleId?: string;
       mcpDisabled?: string;
+      isLeader?: string;
+      isAdmin?: string;
+      flagsSubmitted?: string;
     };
   }>('/users/:id', { preHandler: adminMiddleware }, async (request, reply) => {
     const { id } = request.params;
-    const { name, email, jobFunction, roleId, mcpDisabled } = request.body;
+    const { name, email, jobFunction, roleId, mcpDisabled, isLeader, isAdmin, flagsSubmitted } = request.body;
 
     const targetUser = getUserById(id);
     if (!targetUser) {
@@ -114,6 +117,9 @@ export async function usersRoutes(server: FastifyInstance): Promise<void> {
         jobFunction: jobFunction?.trim() || undefined,
         roleId: roleId !== undefined ? roleId || null : targetUser.roleId,
         mcpDisabled: mcpDisabled === '1',
+        ...(flagsSubmitted === '1'
+          ? { isLeader: isLeader === '1', isAdmin: isAdmin === '1' }
+          : {}),
       });
 
       return reply.redirect(`/users/${id}?success=User updated`);

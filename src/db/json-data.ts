@@ -39,6 +39,9 @@ export interface JsonExport {
     comments: Comment[];
     participants?: GoalParticipant[];
     grayAreas?: GrayArea[];
+    templates?: { id: string; name: string; content: string; createdAt: string }[];
+    topics?: Record<string, unknown>[];
+    topicEvents?: Record<string, unknown>[];
   };
 }
 
@@ -87,6 +90,11 @@ export function exportToJson(): JsonExport {
       comments: commentRows.map(toComment),
       participants: participantRows.map(toGoalParticipant),
       grayAreas: grayAreaRows.map(toGrayArea),
+      topics: db.prepare('SELECT * FROM topics ORDER BY created_at').all() as Record<string, unknown>[],
+      topicEvents: db.prepare('SELECT * FROM topic_events ORDER BY id').all() as Record<string, unknown>[],
+      templates: db
+        .prepare('SELECT id, name, content, created_at AS createdAt FROM org_templates ORDER BY name')
+        .all() as { id: string; name: string; content: string; createdAt: string }[],
     },
   };
 }
@@ -121,6 +129,7 @@ export function importFromJson(data: JsonExport, options?: ImportOptions): void 
       db.prepare('DELETE FROM web_sessions').run();
       db.prepare('DELETE FROM user_preferences').run();
       db.prepare('DELETE FROM gray_areas').run();
+      db.prepare('DELETE FROM topics').run();
       db.prepare('DELETE FROM goal_participants').run();
       db.prepare('DELETE FROM comments').run();
       db.prepare('DELETE FROM goals').run();
@@ -158,11 +167,12 @@ export function importFromJson(data: JsonExport, options?: ImportOptions): void 
     // Import organizations (sorted so parents come before children)
     const sortedOrgs = sortOrganizationsByHierarchy(data.data.organizations);
     const insertOrg = db.prepare(`
-      INSERT INTO organizations (id, parent_id, name, description, ai_guidelines, standards, mcp_disabled, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO organizations (id, parent_id, name, description, ai_guidelines, standards, mcp_disabled, is_ai, workspace_status, agent, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const org of sortedOrgs) {
       const now = new Date().toISOString();
+      const ws = org.workspaceStatus === 'paused' || org.workspaceStatus === 'closed' ? org.workspaceStatus : 'active';
       insertOrg.run(
         org.id,
         org.parentId,
@@ -171,6 +181,9 @@ export function importFromJson(data: JsonExport, options?: ImportOptions): void 
         org.aiGuidelines,
         org.standards ?? null,
         org.mcpDisabled ? 1 : 0,
+        org.isAi ? 1 : 0,
+        ws,
+        org.agent ?? null,
         opts.preserveTimestamps ? org.createdAt : now,
         opts.preserveTimestamps ? org.updatedAt : now
       );
@@ -205,6 +218,20 @@ export function importFromJson(data: JsonExport, options?: ImportOptions): void 
     const restorePassword = db.prepare('UPDATE users SET password_hash = ?, must_change_password = ? WHERE email = ?');
     for (const [email, saved] of savedPasswords) {
       restorePassword.run(saved.password_hash, saved.must_change_password, email);
+    }
+
+    const insertTopic = db.prepare(`INSERT INTO topics (id, workspace_id, org_id, title, body, status, hops, created_at, updated_at)
+      VALUES (@id, @workspace_id, @org_id, @title, @body, @status, @hops, @created_at, @updated_at)`);
+    for (const topic of data.data.topics ?? []) insertTopic.run(topic);
+    const insertTopicEvent = db.prepare(
+      'INSERT INTO topic_events (topic_id, actor, note, created_at) VALUES (@topic_id, @actor, @note, @created_at)'
+    );
+    for (const event of data.data.topicEvents ?? []) insertTopicEvent.run(event);
+
+    if (data.data.templates) {
+      db.prepare('DELETE FROM org_templates').run();
+      const insertTemplate = db.prepare('INSERT INTO org_templates (id, name, content, created_at) VALUES (?, ?, ?, ?)');
+      for (const t of data.data.templates) insertTemplate.run(t.id, t.name, t.content, t.createdAt);
     }
 
     // Import goals

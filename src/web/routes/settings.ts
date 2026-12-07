@@ -5,6 +5,7 @@ import { SettingType } from '../../models/types.js';
 import { getDb } from '../../db/index.js';
 import { exportToJson, importFromJson, JsonExport } from '../../db/json-data.js';
 import { adminMiddleware } from '../middleware/admin.js';
+import { orgManagementMiddleware } from '../middleware/orgManagement.js';
 
 export async function settingsRoutes(server: FastifyInstance): Promise<void> {
   server.get('/settings', async (request, reply) => {
@@ -72,7 +73,7 @@ export async function settingsRoutes(server: FastifyInstance): Promise<void> {
   // Replaces ALL data with an uploaded export (the whole import runs in one transaction).
   server.post<{ Body: JsonExport }>(
     '/settings/import',
-    { preHandler: adminMiddleware, bodyLimit: 32 * 1024 * 1024 },
+    { preHandler: [adminMiddleware, orgManagementMiddleware], bodyLimit: 32 * 1024 * 1024 },
     async (request, reply) => {
       const data = request.body;
       if (!data || typeof data !== 'object' || !data.data || !Array.isArray(data.data.organizations) || !Array.isArray(data.data.users)) {

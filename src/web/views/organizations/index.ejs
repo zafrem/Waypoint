@@ -1,12 +1,19 @@
 <%- include('../layouts/main', { body: `
 <div class="page-header">
-  <h1>Organizations</h1>
-  <p class="page-subtitle">Manage all organizations</p>
+  <div class="page-header-content">
+    <div>
+      <h1>Organizations</h1>
+      <p class="page-subtitle">Manage all organizations and hierarchy</p>
+    </div>
+    ${user && user.isAdmin ? (typeof canManage !== 'undefined' && canManage
+      ? '<a href="/organizations/new" class="btn btn-primary">New Organization</a>'
+      : '<span class="text-muted">Creating and deleting organizations is disabled for remote access.</span>') : ''}
+  </div>
 </div>
 
 <div class="card">
   <div class="card-body">
-    ${organizations.length === 0 ? '<p class="text-muted">No organizations found.</p>' : `
+    ${treeRows.length === 0 ? '<p class="text-muted">No organizations found.</p>' : `
     <table class="table">
       <thead>
         <tr>
@@ -17,9 +24,15 @@
         </tr>
       </thead>
       <tbody>
-        ${organizations.map(org => `
+        ${treeRows.map(({ org, depth }) => `
         <tr>
-          <td><a href="/organizations/${org.id}">${esc(org.name)}</a> ${mcpStatus.get(org.id) && mcpStatus.get(org.id).disabled ? `<span class="badge badge-warning">MCP off${mcpStatus.get(org.id).source === 'inherited' ? ' (inherited)' : ''}</span>` : ''}</td>
+          <td>
+            <span class="org-indent" style="padding-left: ${depth * 20}px;">${depth > 0 ? '↳ ' : ''}</span>
+            <a href="/organizations/${org.id}">${esc(org.name)}</a>
+            ${org.isAi ? '<span class="badge badge-info">AI</span>' : ''}
+            ${user && user.isAdmin && workspaceIds.has(org.id) ? `<a href="/workspaces/${org.id}" class="badge badge-success">Workspace</a>` : ''}
+            ${mcpStatus.get(org.id) && mcpStatus.get(org.id).disabled ? `<span class="badge badge-warning">MCP off${mcpStatus.get(org.id).source === 'inherited' ? ' (inherited)' : ''}</span>` : ''}
+          </td>
           <td>${esc(org.description || '-')}</td>
           <td>${new Date(org.createdAt).toLocaleDateString()}</td>
           <td>

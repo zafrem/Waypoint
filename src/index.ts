@@ -30,6 +30,17 @@ async function main(): Promise<void> {
     await startWebServer();
   }
 
+  // Without the MCP server nothing else handles these, and running agents would outlive us:
+  // exiting through process.exit lets their 'exit' handler stop them.
+  if (!config.mcpEnabled) {
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+      process.once(signal, () => {
+        closeDb();
+        process.exit(0);
+      });
+    }
+  }
+
   // Start MCP server (stdio); disabled in web-only deployments such as the Docker image
   if (config.mcpEnabled) {
     await startMcpServer();

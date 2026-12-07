@@ -64,11 +64,12 @@ function importJsonData(database: Database.Database, data: any): void {
     const sortedOrgs = sortOrgsByHierarchy(data.data.organizations);
 
     const insertOrg = database.prepare(`
-      INSERT INTO organizations (id, parent_id, name, description, ai_guidelines, standards, mcp_disabled, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO organizations (id, parent_id, name, description, ai_guidelines, standards, mcp_disabled, is_ai, workspace_status, agent, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const org of sortedOrgs) {
-      insertOrg.run(org.id, org.parentId, org.name, org.description, org.aiGuidelines, org.standards ?? null, org.mcpDisabled ? 1 : 0, org.createdAt, org.updatedAt);
+      const ws = org.workspaceStatus === 'paused' || org.workspaceStatus === 'closed' ? org.workspaceStatus : 'active';
+      insertOrg.run(org.id, org.parentId, org.name, org.description, org.aiGuidelines, org.standards ?? null, org.mcpDisabled ? 1 : 0, org.isAi ? 1 : 0, ws, org.agent ?? null, org.createdAt, org.updatedAt);
     }
 
     const existingRoles = new Set(
@@ -192,6 +193,15 @@ function initializeSchema(): void {
     }
     if (table === 'organizations' && !columns.some((c) => c.name === 'standards')) {
       db.exec('ALTER TABLE organizations ADD COLUMN standards TEXT');
+    }
+    if (table === 'organizations' && !columns.some((c) => c.name === 'is_ai')) {
+      db.exec('ALTER TABLE organizations ADD COLUMN is_ai INTEGER NOT NULL DEFAULT 0');
+    }
+    if (table === 'organizations' && !columns.some((c) => c.name === 'agent')) {
+      db.exec('ALTER TABLE organizations ADD COLUMN agent TEXT');
+    }
+    if (table === 'organizations' && !columns.some((c) => c.name === 'workspace_status')) {
+      db.exec("ALTER TABLE organizations ADD COLUMN workspace_status TEXT NOT NULL DEFAULT 'active' CHECK (workspace_status IN ('active', 'paused', 'closed'))");
     }
   }
 }

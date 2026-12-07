@@ -1,12 +1,13 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { getGoalById, parseStandards, periodLabel } from '../../models/goal.js';
+import { getAllGoals, getGoalById, parseStandards, periodLabel } from '../../models/goal.js';
 import { getAllUsers, getUserById } from '../../models/user.js';
-import { getOrganizationById } from '../../models/organization.js';
+import { getAllOrganizations, getOrganizationById } from '../../models/organization.js';
 import {
   PARTICIPANT_ROLES,
   addParticipant,
   getParticipant,
   getParticipantsByGoalId,
+  getParticipationsByUserId,
   removeParticipant,
   setPlan,
 } from '../../models/participant.js';
@@ -35,6 +36,41 @@ const back = (goalId: string, kind: 'success' | 'error', message: string) =>
   `/goals/${goalId}?${kind}=${encodeURIComponent(message)}`;
 
 export async function goalsRoutes(server: FastifyInstance): Promise<void> {
+  server.get<{
+    Querystring: { orgId?: string; period?: string; scope?: string };
+  }>('/goals', async (request, reply) => {
+    const user = request.user!;
+    const { orgId = '', period = '', scope = '' } = request.query;
+    const allVisible = getAllGoals().filter((g) => canViewGoal(user, g));
+    const myGoalIds = new Set(getParticipationsByUserId(user.id).map((p) => p.goalId));
+
+    const periods = [...new Set(allVisible.map((g) => g.period).filter((p): p is string => !!p))].sort().reverse();
+    const goals = allVisible
+      .filter((g) => !orgId || g.orgId === orgId)
+      .filter((g) => !period || (period === 'none' ? !g.period : g.period === period))
+      .filter((g) => scope !== 'mine' || myGoalIds.has(g.id));
+
+    const organizations = getAllOrganizations();
+    const users = getAllUsers();
+    const orgMap = new Map(organizations.map((o) => [o.id, o.name]));
+    const userMap = new Map(users.map((u) => [u.id, u.name]));
+
+    return reply.view('goals/index.ejs', {
+      title: 'Goals - Waypoint',
+      user,
+      goals,
+      myGoalIds,
+      organizations,
+      orgMap,
+      userMap,
+      periods,
+      selectedOrgId: orgId,
+      selectedPeriod: period,
+      selectedScope: scope,
+      periodLabel,
+    });
+  });
+
   // The objective is visible like any goal; the plans below it only to the people working on it.
   const loadGoal = (request: FastifyRequest<{ Params: { id: string } }>): Goal | null => {
     const goal = getGoalById(request.params.id);

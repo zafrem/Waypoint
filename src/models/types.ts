@@ -8,6 +8,7 @@ export type CommentType = 'question' | 'response' | 'note';
 export type CommentStatus = 'pending' | 'answered' | 'closed';
 export type SettingType = 'string' | 'number' | 'boolean' | 'json';
 export type Theme = 'light' | 'dark' | 'system';
+export type WorkspaceStatus = 'active' | 'paused' | 'closed';
 
 export type OrgRelationship =
   | 'SELF'
@@ -27,6 +28,12 @@ export interface Organization {
   aiGuidelines: string | null;
   standards: string | null; // JSON string of Standard[]
   mcpDisabled: boolean;
+  /** The organization is an AI agent (or team of agents): only these can be launched from the UI. */
+  isAi: boolean;
+  /** Which agent runs this organization's work; null means the default (Claude Code). */
+  agent: string | null;
+  /** Lifecycle status when this organization is used as a workspace. */
+  workspaceStatus: WorkspaceStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -166,6 +173,9 @@ export interface OrganizationRow {
   ai_guidelines: string | null;
   standards?: string | null;
   mcp_disabled: number;
+  is_ai: number;
+  agent?: string | null;
+  workspace_status?: WorkspaceStatus;
   created_at: string;
   updated_at: string;
 }
@@ -287,6 +297,9 @@ export function toOrganization(row: OrganizationRow): Organization {
     aiGuidelines: row.ai_guidelines,
     standards: row.standards ?? null,
     mcpDisabled: row.mcp_disabled === 1,
+    isAi: row.is_ai === 1,
+    agent: row.agent ?? null,
+    workspaceStatus: row.workspace_status ?? 'active',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

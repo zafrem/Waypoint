@@ -1,0 +1,88 @@
+<%
+  const switcherWorkspaces = workspaces.filter(w => w.status !== 'closed' || w.organization.id === organization.id);
+%>
+<%- include('../layouts/main', { body: `
+<div class="workspace-switcher" id="workspace-switcher" aria-label="Switch workspace">
+  <div class="workspace-tabs" id="workspace-tabs">
+    ${switcherWorkspaces.map(w => `
+      <a href="/workspaces/${w.organization.id}" class="workspace-tab ${w.organization.id === organization.id ? 'active' : ''} workspace-tab-${w.status}" data-ws-id="${w.organization.id}">
+        <span class="workspace-tab-name">${esc(w.organization.name)}</span>
+        ${w.status === 'paused' ? '<span class="badge badge-warning">Paused</span>' : ''}
+        ${w.status === 'closed' ? '<span class="badge">Closed</span>' : ''}
+        ${w.counts.running > 0 ? `<span class="badge badge-info">${w.counts.running} running</span>` : ''}
+        ${w.counts.waiting > 0 ? `<span class="badge badge-warning">${w.counts.waiting} needs you</span>` : ''}
+      </a>
+    `).join('')}
+  </div>
+  <div class="workspace-switcher-actions">
+    ${canManage ? '<a href="/workspaces#new-workspace" class="btn btn-sm btn-secondary">+ New</a>' : ''}
+    <a href="/workspaces" class="btn btn-sm btn-secondary">All Workspaces</a>
+  </div>
+</div>
+
+<div class="page-header">
+  <div class="page-header-content">
+    <div>
+      <h1>
+        ${esc(organization.name)}
+        <span id="workspace-status-badge" class="badge ${status === 'paused' ? 'badge-warning' : status === 'closed' ? '' : 'badge-success'}">${status === 'paused' ? 'Paused' : status === 'closed' ? 'Closed' : 'Active'}</span>
+      </h1>
+      <p class="page-subtitle">You are the manager. AI units pass topics between each other and to you.</p>
+    </div>
+    <div class="workspace-controls" id="workspace-controls">
+      <button type="button" class="btn btn-secondary" id="btn-pause" ${status !== 'active' ? 'hidden' : ''}>Pause</button>
+      <button type="button" class="btn btn-primary" id="btn-resume" ${status !== 'paused' ? 'hidden' : ''}>Resume</button>
+      <button type="button" class="btn btn-danger" id="btn-close" ${status === 'closed' ? 'hidden' : ''}>Close Workspace</button>
+      <button type="button" class="btn btn-primary" id="btn-reopen" ${status !== 'closed' ? 'hidden' : ''}>Reopen Workspace</button>
+    </div>
+  </div>
+</div>
+
+${!agentsEnabled ? '<div class="alert alert-error alert-persistent">Agents are disabled: topics can be queued but not run. Start the server with <code>WAYPOINT_AGENTS_ENABLED=true</code>.</div>' : ''}
+
+<div id="workspace-status-banner" class="alert alert-persistent ${status === 'paused' ? 'alert-warning' : status === 'closed' ? 'alert-error' : ''}" ${status === 'active' ? 'hidden' : ''}>
+  ${status === 'paused'
+    ? 'This workspace is paused. Running agents were stopped and returned to the queue. Click Resume to continue running topics.'
+    : status === 'closed'
+      ? 'This workspace is closed (read-only archive). Click Reopen Workspace to add topics or run agents again.'
+      : ''}
+</div>
+
+${projectDir ? `<p class="text-muted">Project folder: <code>${esc(projectDir)}</code> (one agent at a time)</p>` : ''}
+
+<div id="board" data-workspace="${organization.id}" data-status="${status}">
+  <div class="inline-form">
+    <label><input type="checkbox" id="auto" ${status !== 'active' ? 'disabled' : ''}> Auto-run queued topics</label>
+    <span id="board-msg" class="text-muted" role="status"></span>
+  </div>
+
+  <div class="card" id="new-work-card" ${status === 'closed' ? 'hidden' : ''}>
+    <div class="card-header"><h2>New Topic</h2></div>
+    <div class="card-body">
+      <form id="new-topic" class="inline-form">
+        <select name="to" required aria-label="Unit"></select>
+        <input type="text" name="title" required placeholder="Title" aria-label="Title">
+        <input type="text" name="body" placeholder="Details" aria-label="Details" size="50">
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+      ${canManage ? `
+      <form id="new-unit" class="inline-form">
+        <input type="text" name="name" required placeholder="New unit, e.g. DevOps" aria-label="Unit name">
+        <input type="text" name="guidelines" placeholder="What it is responsible for" aria-label="Guidelines" size="50">
+        <select name="agent" aria-label="Agent">${Object.entries(agents).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}</select>
+        <button type="submit" class="btn btn-secondary">Add AI Unit</button>
+      </form>
+      ` : ''}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>Topics</h2></div>
+    <div class="card-body"><div id="topics"></div></div>
+  </div>
+
+  <div id="unit-panels" class="agent-panels"></div>
+</div>
+<script src="/public/js/agent.js"></script>
+<script src="/public/js/board.js"></script>
+` }) %>

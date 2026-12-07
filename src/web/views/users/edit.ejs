@@ -42,6 +42,23 @@ ${typeof error !== 'undefined' && error ? `<div class="alert alert-error">${esc(
       </div>
 
       <div class="form-group">
+        <input type="hidden" name="flagsSubmitted" value="1">
+        <label>
+          <input type="checkbox" name="isLeader" value="1" ${targetUser.isLeader ? 'checked' : ''}>
+          Is Leader
+        </label>
+        <small class="form-help">Leaders are shown as their organization's leader and can manage goals in their team.</small>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <input type="checkbox" name="isAdmin" value="1" ${targetUser.isAdmin ? 'checked' : ''}>
+          Is Admin
+        </label>
+        <small class="form-help">Admins have full access to manage organizations, users, goals, and workspaces.</small>
+      </div>
+
+      <div class="form-group">
         <label>
           <input type="checkbox" name="mcpDisabled" value="1" ${targetUser.mcpDisabled ? 'checked' : ''}>
           Disable MCP access for this user
@@ -56,4 +73,18 @@ ${typeof error !== 'undefined' && error ? `<div class="alert alert-error">${esc(
     </form>
   </div>
 </div>
+
+${user && user.id !== targetUser.id ? `
+<div class="card">
+  <div class="card-header">
+    <h2>Danger Zone</h2>
+  </div>
+  <div class="card-body">
+    <form action="/admin/personnel/${targetUser.id}/delete" method="POST" onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.')">
+      <p class="text-muted">Deleting this user removes their account and sessions.</p>
+      <button type="submit" class="btn btn-danger">Delete User</button>
+    </form>
+  </div>
+</div>
+` : ''}
 ` }) %>

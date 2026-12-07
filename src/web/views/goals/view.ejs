@@ -1,7 +1,12 @@
 <%- include('../layouts/main', { body: `
 <div class="page-header">
-  <h1>${esc(goal.title)}</h1>
-  <p class="page-subtitle">${esc(orgName)}${periodLabel ? ' · ' + esc(periodLabel) : ''}${ownerName ? ' · owner: ' + esc(ownerName) : ''}</p>
+  <div class="page-header-content">
+    <div>
+      <h1>${esc(goal.title)}</h1>
+      <p class="page-subtitle">${esc(orgName)}${periodLabel ? ' · ' + esc(periodLabel) : ''}${ownerName ? ' · owner: ' + esc(ownerName) : ''}</p>
+    </div>
+    ${user && user.isAdmin ? `<a href="/admin/goals/${goal.id}/edit" class="btn btn-primary">Edit Goal</a>` : ''}
+  </div>
 </div>
 
 ${success ? `<div class="alert alert-success">${esc(success)}</div>` : ''}

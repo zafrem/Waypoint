@@ -1,0 +1,75 @@
+<%- include('../layouts/main', { body: `
+<div class="page-header">
+  <div class="page-header-content">
+    <div>
+      <h1>Goals</h1>
+      <p class="page-subtitle">Objectives, execution plans, and gray areas across accessible organizations</p>
+    </div>
+    ${user && user.isAdmin ? '<a href="/admin/goals/create" class="btn btn-primary">Create Goal</a>' : ''}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form action="/goals" method="GET" class="inline-form" style="margin: 0;">
+      <select name="scope" onchange="this.form.submit()" aria-label="Scope">
+        <option value="" ${selectedScope === '' ? 'selected' : ''}>All visible goals</option>
+        <option value="mine" ${selectedScope === 'mine' ? 'selected' : ''}>Goals I work on</option>
+      </select>
+      <select name="orgId" onchange="this.form.submit()" aria-label="Organization">
+        <option value="">All organizations</option>
+        ${organizations.map(org => `<option value="${org.id}" ${org.id === selectedOrgId ? 'selected' : ''}>${esc(org.name)}</option>`).join('')}
+      </select>
+      <select name="period" onchange="this.form.submit()" aria-label="Period">
+        <option value="">All periods</option>
+        <option value="none" ${selectedPeriod === 'none' ? 'selected' : ''}>Ongoing (no period)</option>
+        ${periods.map(p => `<option value="${esc(p)}" ${p === selectedPeriod ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+      </select>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    ${goals.length === 0 ? '<p class="text-muted">No goals match these filters.</p>' : `
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Organization</th>
+          <th>Period</th>
+          <th>Owner</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${goals.map(g => `
+        <tr>
+          <td>
+            <a href="/goals/${g.id}">${esc(g.title)}</a>
+            ${myGoalIds.has(g.id) ? '<span class="badge badge-info">Participating</span>' : ''}
+          </td>
+          <td><a href="/organizations/${g.orgId}">${esc(orgMap.get(g.orgId) || 'Unknown')}</a></td>
+          <td>${esc(periodLabel(g) || 'Ongoing')}</td>
+          <td>${g.ownerId ? esc(userMap.get(g.ownerId) || 'Unknown') : '-'}</td>
+          <td><span class="badge ${g.status === 'completed' ? 'badge-success' : g.status === 'in_progress' ? 'badge-warning' : ''}">${esc(g.status.replace('_', ' '))}</span></td>
+          <td>
+            <div class="progress-bar" style="width: 100px;">
+              <div class="progress-fill" style="width: ${g.progress}%"></div>
+              <span class="progress-text">${g.progress}%</span>
+            </div>
+          </td>
+          <td>
+            <a href="/goals/${g.id}" class="btn btn-sm btn-secondary">View</a>
+            ${user && user.isAdmin ? `<a href="/admin/goals/${g.id}/edit" class="btn btn-sm btn-primary">Edit</a>` : ''}
+          </td>
+        </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    `}
+  </div>
+</div>
+` }) %>

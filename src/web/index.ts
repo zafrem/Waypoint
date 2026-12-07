@@ -37,6 +37,8 @@ export async function createWebServer(): Promise<FastifyInstance> {
     prefix: '/public/',
   });
 
+  server.get('/favicon.ico', async (_request, reply) => reply.sendFile('favicon.ico'));
+
   // EJS templates - views are in src/web/views (not compiled to dist)
   const viewsPath = path.resolve(__dirname, '../../src/web/views');
   await server.register(fastifyView, {

@@ -8,6 +8,9 @@ import { organizationsRoutes } from './organizations.js';
 import { usersRoutes } from './users.js';
 import { goalsRoutes } from './goals.js';
 import { adminRoutes } from './admin.js';
+import { agentsRoutes } from './agents.js';
+import { templatesRoutes } from './templates.js';
+import { workspacesRoutes } from './workspaces.js';
 
 export async function registerRoutes(server: FastifyInstance): Promise<void> {
   // Public routes (no auth required)
@@ -24,5 +27,8 @@ export async function registerRoutes(server: FastifyInstance): Promise<void> {
     await protectedServer.register(usersRoutes);
     await protectedServer.register(goalsRoutes);
     await protectedServer.register(adminRoutes);
+    await protectedServer.register(agentsRoutes);
+    await protectedServer.register(templatesRoutes);
+    await protectedServer.register(workspacesRoutes);
   });
 }

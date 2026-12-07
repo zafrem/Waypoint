@@ -68,6 +68,7 @@ export function seedDatabase(): void {
   db.exec('DELETE FROM role_permissions');
   db.exec('DELETE FROM roles');
   db.exec('DELETE FROM gray_areas');
+  db.exec('DELETE FROM topics');
   db.exec('DELETE FROM goal_participants');
   db.exec('DELETE FROM comments');
   db.exec('DELETE FROM goals');

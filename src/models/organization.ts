@@ -3,6 +3,7 @@ import {
   Organization,
   OrganizationRow,
   Standard,
+  WorkspaceStatus,
   toOrganization,
 } from './types.js';
 import { v4 as uuidv4 } from 'uuid';
@@ -15,6 +16,9 @@ export interface CreateOrganizationInput {
   aiGuidelines?: string | null;
   standards?: Standard[] | null;
   mcpDisabled?: boolean;
+  isAi?: boolean;
+  agent?: string | null;
+  workspaceStatus?: WorkspaceStatus;
 }
 
 export interface UpdateOrganizationInput {
@@ -23,6 +27,9 @@ export interface UpdateOrganizationInput {
   aiGuidelines?: string | null;
   standards?: Standard[] | null;
   mcpDisabled?: boolean;
+  isAi?: boolean;
+  agent?: string | null;
+  workspaceStatus?: WorkspaceStatus;
 }
 
 export function createOrganization(input: CreateOrganizationInput): Organization {
@@ -31,8 +38,8 @@ export function createOrganization(input: CreateOrganizationInput): Organization
   const now = new Date().toISOString();
 
   const stmt = db.prepare(`
-    INSERT INTO organizations (id, parent_id, name, description, ai_guidelines, standards, mcp_disabled, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO organizations (id, parent_id, name, description, ai_guidelines, standards, mcp_disabled, is_ai, workspace_status, agent, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   stmt.run(
@@ -43,6 +50,9 @@ export function createOrganization(input: CreateOrganizationInput): Organization
     input.aiGuidelines ?? null,
     input.standards?.length ? JSON.stringify(input.standards) : null,
     input.mcpDisabled ? 1 : 0,
+    input.isAi ? 1 : 0,
+    input.workspaceStatus ?? 'active',
+    input.agent ?? null,
     now,
     now
   );
@@ -137,9 +147,21 @@ export function updateOrganization(
     updates.push('standards = ?');
     values.push(input.standards?.length ? JSON.stringify(input.standards) : null);
   }
+  if (input.agent !== undefined) {
+    updates.push('agent = ?');
+    values.push(input.agent);
+  }
+  if (input.isAi !== undefined) {
+    updates.push('is_ai = ?');
+    values.push(input.isAi ? 1 : 0);
+  }
   if (input.mcpDisabled !== undefined) {
     updates.push('mcp_disabled = ?');
     values.push(input.mcpDisabled ? 1 : 0);
+  }
+  if (input.workspaceStatus !== undefined) {
+    updates.push('workspace_status = ?');
+    values.push(input.workspaceStatus);
   }
 
   if (updates.length === 0) return existing;
@@ -154,10 +176,21 @@ export function updateOrganization(
   return getOrganizationById(id);
 }
 
+/** Delete an empty organization. Throws if it still has sub-organizations, users or goals. */
 export function deleteOrganization(id: string): boolean {
   const db = getDb();
+  const count = (sql: string) => (db.prepare(sql).get(id) as { n: number }).n;
+  const blockers = [
+    [count('SELECT COUNT(*) AS n FROM organizations WHERE parent_id = ?'), 'sub-organization(s)'],
+    [count('SELECT COUNT(*) AS n FROM users WHERE org_id = ?'), 'user(s)'],
+    [count('SELECT COUNT(*) AS n FROM goals WHERE org_id = ?'), 'goal(s)'],
+  ].filter(([n]) => n);
+  if (blockers.length) {
+    throw new Error(`Remove its ${blockers.map(([n, what]) => `${n} ${what}`).join(', ')} first.`);
+  }
   const tx = db.transaction(() => {
-    db.prepare('UPDATE organizations SET parent_id = NULL WHERE parent_id = ?').run(id);
+    // Topics it was working on go back to the manager instead of being stranded.
+    db.prepare("UPDATE topics SET org_id = NULL, status = 'waiting' WHERE org_id = ? AND status != 'done'").run(id);
     return db.prepare('DELETE FROM organizations WHERE id = ?').run(id).changes > 0;
   });
   return tx();

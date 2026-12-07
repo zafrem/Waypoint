@@ -1,0 +1,17 @@
+<%- include('../layouts/main', { body: `
+<div class="page-header">
+  <h1>Agents</h1>
+  <p class="page-subtitle">Open several AI organizations and run their agents side by side</p>
+</div>
+
+${!agentsEnabled ? '<p class="text-muted">Agents are disabled. Start the server with <code>WAYPOINT_AGENTS_ENABLED=true</code>.</p>'
+  : organizations.length === 0 ? '<p class="text-muted">No AI organizations yet. Tick "AI organization" on an organization\'s edit page.</p>' : `
+<div class="inline-form">
+  <select id="agent-picker" aria-label="AI organization">${organizations.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select>
+  <button type="button" class="btn btn-primary" id="agent-open">Open</button>
+  <button type="button" class="btn btn-secondary" id="agent-open-all">Open All</button>
+</div>
+<div id="agent-panels" class="agent-panels"></div>
+<script src="/public/js/agent.js"></script>
+`}
+` }) %>

@@ -1,8 +1,8 @@
 // Waypoint Web UI JavaScript
 
 document.addEventListener('DOMContentLoaded', function() {
-  // Auto-dismiss alerts after 5 seconds
-  const alerts = document.querySelectorAll('.alert');
+  // Auto-dismiss transient alerts after 5 seconds (keep persistent warnings visible)
+  const alerts = document.querySelectorAll('.alert:not(.alert-persistent)');
   alerts.forEach(function(alert) {
     setTimeout(function() {
       alert.style.opacity = '0';

@@ -402,7 +402,7 @@ export async function adminRoutes(server: FastifyInstance): Promise<void> {
   });
 
   // Create Goal Form
-  server.get('/admin/goals/create', async (request, reply) => {
+  server.get<{ Querystring: { orgId?: string } }>('/admin/goals/create', async (request, reply) => {
     const organizations = getAllOrganizations();
     const users = getAllUsers();
 
@@ -411,6 +411,7 @@ export async function adminRoutes(server: FastifyInstance): Promise<void> {
       user: request.user,
       currentPath: '/admin/goals',
       goal: null,
+      selectedOrgId: request.query.orgId ?? '',
       organizations,
       users,
       annualGoals: getAnnualGoals(),

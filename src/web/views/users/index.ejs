@@ -1,7 +1,18 @@
 <%- include('../layouts/main', { body: `
 <div class="page-header">
-  <h1>Users</h1>
-  <p class="page-subtitle">Manage all users</p>
+  <div class="page-header-content">
+    <div>
+      <h1>Users</h1>
+      <p class="page-subtitle">Manage all users</p>
+    </div>
+    ${user && user.isAdmin ? `
+    <div class="inline-form" style="margin: 0;">
+      <a href="/admin/personnel/add" class="btn btn-primary">Add User</a>
+      <a href="/admin/personnel/import" class="btn btn-secondary">Import</a>
+      <a href="/admin/personnel/export?format=csv" class="btn btn-secondary">Export CSV</a>
+    </div>
+    ` : ''}
+  </div>
 </div>
 
 <div class="card">
@@ -20,7 +31,12 @@
       <tbody>
         ${users.map(u => `
         <tr>
-          <td><a href="/users/${u.id}">${esc(u.name)}</a> ${mcpStatus.get(u.id) && mcpStatus.get(u.id).disabled ? `<span class="badge badge-warning">MCP off${mcpStatus.get(u.id).source === 'inherited' ? ' (inherited)' : ''}</span>` : ''}</td>
+          <td>
+            <a href="/users/${u.id}">${esc(u.name)}</a>
+            ${u.isAdmin ? '<span class="badge badge-admin">Admin</span>' : ''}
+            ${u.isLeader ? '<span class="badge badge-leader">Leader</span>' : ''}
+            ${mcpStatus.get(u.id) && mcpStatus.get(u.id).disabled ? `<span class="badge badge-warning">MCP off${mcpStatus.get(u.id).source === 'inherited' ? ' (inherited)' : ''}</span>` : ''}
+          </td>
           <td>${esc(u.email)}</td>
           <td><a href="/organizations/${u.orgId}">${esc(orgMap.get(u.orgId) || 'Unknown')}</a></td>
           <td><span class="badge">${esc(roleMap.get(u.roleId) || 'No Role')}</span></td>

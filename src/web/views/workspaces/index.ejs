@@ -1,0 +1,142 @@
+<%
+  const openWorkspaces = workspaces.filter(w => w.status !== 'closed');
+  const closedWorkspaces = workspaces.filter(w => w.status === 'closed');
+  const orgOptions = organizations.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  const templateOptions = templates.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+%>
+<%- include('../layouts/main', { body: `
+<div class="page-header">
+  <div class="page-header-content">
+    <div>
+      <h1>Workspaces</h1>
+      <p class="page-subtitle">Run multiple AI workspaces side by side — switch, pause, or close them anytime</p>
+    </div>
+    ${canManage ? '<a href="#new-workspace" class="btn btn-primary">New Workspace</a>' : ''}
+  </div>
+</div>
+
+${success ? `<div class="alert alert-success">${esc(success)}</div>` : ''}
+${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
+${!agentsEnabled ? '<div class="alert alert-error alert-persistent">Agents are disabled: topics can be queued but not run. Start the server with <code>WAYPOINT_AGENTS_ENABLED=true</code>.</div>' : ''}
+<div id="workspaces-msg" class="text-muted" role="status"></div>
+
+${openWorkspaces.length === 0 ? `
+<div class="card">
+  <div class="card-body">
+    <p class="text-muted">No open workspaces yet. Create one below, or mark a sub-organization as an "AI organization" under <a href="/organizations">Organizations</a>.</p>
+  </div>
+</div>
+` : `
+<div class="workspace-grid">
+  ${openWorkspaces.map(w => `
+  <div class="card workspace-card workspace-status-${w.status}">
+    <div class="card-header workspace-card-header">
+      <div>
+        <a href="/workspaces/${w.organization.id}"><strong>${esc(w.organization.name)}</strong></a>
+        <span class="badge ${w.status === 'paused' ? 'badge-warning' : 'badge-success'}">${w.status === 'paused' ? 'Paused' : 'Active'}</span>
+        ${w.auto ? '<span class="badge">Auto-run</span>' : ''}
+      </div>
+      <span class="text-muted">${w.units} AI unit(s)</span>
+    </div>
+    <div class="card-body">
+      ${w.organization.description ? `<p class="text-muted">${esc(w.organization.description)}</p>` : ''}
+      <div class="workspace-metrics">
+        ${w.counts.running > 0 ? `<span class="badge badge-info">${w.counts.running} running</span>` : ''}
+        ${w.counts.waiting > 0 ? `<span class="badge badge-warning">${w.counts.waiting} needs you</span>` : ''}
+        ${w.counts.queued > 0 ? `<span class="badge">${w.counts.queued} queued</span>` : ''}
+        ${w.counts.done > 0 ? `<span class="badge badge-success">${w.counts.done} done</span>` : ''}
+        ${w.counts.running + w.counts.waiting + w.counts.queued + w.counts.done === 0 ? '<span class="text-muted">No topics yet</span>' : ''}
+      </div>
+      <div class="inline-form">
+        <a href="/workspaces/${w.organization.id}" class="btn btn-sm btn-primary">Open</a>
+        ${w.status === 'active'
+          ? `<button type="button" class="btn btn-sm btn-secondary" data-ws-action="paused" data-ws-id="${w.organization.id}" data-ws-running="${w.counts.running}">Pause</button>`
+          : `<button type="button" class="btn btn-sm btn-primary" data-ws-action="active" data-ws-id="${w.organization.id}">Resume</button>`}
+        <button type="button" class="btn btn-sm btn-danger" data-ws-action="closed" data-ws-id="${w.organization.id}" data-ws-running="${w.counts.running}" data-ws-open="${w.counts.running + w.counts.waiting + w.counts.queued}">Close</button>
+      </div>
+    </div>
+  </div>
+  `).join('')}
+</div>
+`}
+
+${canManage ? `
+<div class="card" id="new-workspace">
+  <div class="card-header"><h2>New Workspace</h2></div>
+  <div class="card-body">
+    <form action="/workspaces" method="POST" class="form">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="ws-name">Workspace name</label>
+          <input type="text" id="ws-name" name="name" placeholder="e.g. Mobile App, Client Portal, Solo SaaS" required>
+        </div>
+        <div class="form-group">
+          <label for="ws-parent">Parent organization (optional)</label>
+          <select id="ws-parent" name="parentId">
+            <option value="">None (top level)</option>
+            ${orgOptions}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="ws-units">Initial AI units (comma-separated)</label>
+          <input type="text" id="ws-units" name="units" placeholder="Planning, Development, QA">
+          <small class="form-help">Leave blank to start with Planning, Development, and QA (or use a template below).</small>
+        </div>
+        ${templates.length > 0 ? `
+        <div class="form-group">
+          <label for="ws-template">Or start from a template</label>
+          <select id="ws-template" name="templateId">
+            <option value="">None (custom units)</option>
+            ${templateOptions}
+          </select>
+        </div>
+        ` : ''}
+      </div>
+      <div class="form-group">
+        <label for="ws-desc">Description (optional)</label>
+        <input type="text" id="ws-desc" name="description" placeholder="What this workspace is for">
+      </div>
+      <button type="submit" class="btn btn-primary">Create Workspace</button>
+    </form>
+  </div>
+</div>
+` : '<p class="text-muted">Creating workspaces is disabled for remote access.</p>'}
+
+${closedWorkspaces.length > 0 ? `
+<div class="card">
+  <div class="card-header"><h2>Closed Workspaces (${closedWorkspaces.length})</h2></div>
+  <div class="card-body">
+    <details>
+      <summary>Show closed workspaces</summary>
+      <table class="table" style="margin-top: 12px;">
+        <thead>
+          <tr>
+            <th>Workspace</th>
+            <th>Units</th>
+            <th>Topics</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${closedWorkspaces.map(w => `
+          <tr>
+            <td><a href="/workspaces/${w.organization.id}">${esc(w.organization.name)}</a> <span class="badge">Closed</span></td>
+            <td>${w.units}</td>
+            <td>${w.counts.done} done · ${w.counts.waiting + w.counts.queued} unfinished</td>
+            <td>
+              <a href="/workspaces/${w.organization.id}" class="btn btn-sm btn-secondary">View Archive</a>
+              <button type="button" class="btn btn-sm btn-primary" data-ws-action="active" data-ws-id="${w.organization.id}">Reopen</button>
+            </td>
+          </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </details>
+  </div>
+</div>
+` : ''}
+
+<script src="/public/js/workspaces.js"></script>
+` }) %>

@@ -6,3 +6,7 @@ dist
 waypoint-data.json
 .env
 .env.*
+
+# Agent run working directories
+agent-workspaces/
+.waypoint

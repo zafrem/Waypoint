@@ -1,0 +1,44 @@
+<%- include('../layouts/main', { body: `
+<div class="page-header">
+  <h1>New Organization</h1>
+</div>
+${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
+<div class="card">
+  <div class="card-body">
+    <form action="/organizations" method="POST" class="form">
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" required value="${esc(values.name || '')}">
+      </div>
+      <div class="form-group">
+        <label for="parentId">Parent organization</label>
+        <select id="parentId" name="parentId">
+          <option value="">None (top level)</option>
+          ${organizations.map(o => `<option value="${o.id}" ${o.id === values.parentId ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3">${esc(values.description || '')}</textarea>
+      </div>
+      <div class="form-group">
+        <label for="aiGuidelines">AI Guidelines (optional)</label>
+        <textarea id="aiGuidelines" name="aiGuidelines" rows="5" placeholder="Guidelines for AI assistants working with this organization...">${esc(values.aiGuidelines || '')}</textarea>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" name="isAi" value="1" ${values.isAi ? 'checked' : ''}> AI organization</label>
+      </div>
+      <div class="form-group">
+        <label for="agent-choice">Agent (for AI organizations)</label>
+        <select id="agent-choice" name="agent">
+          ${Object.entries(agents).map(([key, label]) => `<option value="${key}" ${key === (values.agent || 'claude') ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create</button>
+        <a href="/organizations" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+` }) %>

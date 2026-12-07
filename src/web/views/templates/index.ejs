@@ -1,0 +1,43 @@
+<% const orgOptions = organizations.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join(''); %>
+<%- include('../layouts/main', { body: `
+<div class="page-header">
+  <h1>Organization Templates</h1>
+  <p class="page-subtitle">Reusable organization setups: guidelines, standards, AI flag and sub-organizations</p>
+</div>
+
+${success ? `<div class="alert alert-success">${esc(success)}</div>` : ''}
+${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
+
+<div class="card">
+  <div class="card-header"><h2>Load from File</h2></div>
+  <div class="card-body">
+    <p class="text-muted">Template guidelines are given to AI assistants, so read a file from someone else before using it. To create a template, use "Save as Template" on an organization's page.</p>
+    <input type="file" id="template-file" accept=".yaml,.yml">
+    <button type="button" class="btn btn-primary" id="template-upload">Load Template</button>
+    <span id="template-msg" class="text-muted" role="status"></span>
+  </div>
+</div>
+
+${templates.length === 0 ? '<p class="text-muted">No templates yet.</p>' : templates.map(t => `
+<div class="card">
+  <div class="card-header"><h2>${esc(t.name)}</h2></div>
+  <div class="card-body">
+    <details><summary>Show contents</summary><pre class="guidelines-content">${esc(t.content)}</pre></details>
+    <form action="/templates/${t.id}/apply" method="POST" class="inline-form">
+      <input type="text" name="name" placeholder="New organization name (optional)" aria-label="New organization name">
+      <select name="parentId" aria-label="Parent organization"><option value="">Top level</option>${orgOptions}</select>
+      <button type="submit" class="btn btn-primary">Create Organization</button>
+    </form>
+    <form action="/templates/${t.id}/apply" method="POST" class="inline-form" data-confirm="Replace this organization's guidelines, standards and AI flag with the template's?">
+      <select name="targetId" required aria-label="Organization to load into"><option value="">Choose organization…</option>${orgOptions}</select>
+      <button type="submit" class="btn btn-secondary">Load into Existing</button>
+    </form>
+    <form action="/templates/${t.id}/delete" method="POST" class="inline-form" data-confirm="Delete this template?">
+      <a href="/templates/${t.id}/download" class="btn btn-secondary">Save to File</a>
+      <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+  </div>
+</div>
+`).join('')}
+<script src="/public/js/templates.js"></script>
+` }) %>

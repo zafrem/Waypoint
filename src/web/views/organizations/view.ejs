@@ -1,13 +1,23 @@
 <%- include('../layouts/main', { body: `
 <div class="page-header">
   <div class="page-header-content">
-    <h1>${esc(organization.name)}</h1>
-    <a href="/organizations/${organization.id}/standards.yaml" class="btn">Export YAML</a>
-    <a href="/organizations/${organization.id}/skill" class="btn">Download Skill</a>
-    ${user && user.isAdmin ? `<a href="/organizations/${organization.id}/edit" class="btn btn-primary">Edit Organization</a>` : ''}
+    <div>
+      <h1>
+        ${esc(organization.name)}
+        ${organization.isAi ? '<span class="badge badge-info">AI</span>' : ''}
+      </h1>
+      <p class="page-subtitle">${esc(organization.description || 'No description')}</p>
+    </div>
+    <div class="inline-form" style="margin: 0;">
+      ${user && user.isAdmin && isWorkspace ? `<a href="/workspaces/${organization.id}" class="btn btn-primary">Open Workspace</a>` : ''}
+      <a href="/organizations/${organization.id}/standards.yaml" class="btn btn-secondary">Export YAML</a>
+      <a href="/organizations/${organization.id}/skill" class="btn btn-secondary">Download Skill</a>
+      ${user && user.isAdmin ? `<a href="/organizations/${organization.id}/edit" class="btn btn-primary">Edit</a>` : ''}
+    </div>
   </div>
-  <p class="page-subtitle">${esc(organization.description || 'No description')}</p>
 </div>
+
+${typeof error !== 'undefined' && error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
 
 <div class="card">
   <div class="card-header">
@@ -18,6 +28,16 @@
       <div class="config-item">
         <dt>ID</dt>
         <dd><code>${organization.id}</code></dd>
+      </div>
+      ${parentOrg ? `
+      <div class="config-item">
+        <dt>Parent</dt>
+        <dd><a href="/organizations/${parentOrg.id}">${esc(parentOrg.name)}</a></dd>
+      </div>
+      ` : ''}
+      <div class="config-item">
+        <dt>Type</dt>
+        <dd>${organization.isAi ? '<span class="badge badge-info">AI organization</span>' : 'Standard organization'}</dd>
       </div>
       <div class="config-item">
         <dt>MCP Access</dt>
@@ -32,6 +52,58 @@
         <dd>${new Date(organization.updatedAt).toLocaleString()}</dd>
       </div>
     </dl>
+    ${user && user.isAdmin ? `
+    <details style="margin-top: 12px;">
+      <summary class="text-muted">Template &amp; Danger Zone</summary>
+      <form action="/organizations/${organization.id}/template" method="POST" class="inline-form">
+        <input type="text" name="name" required placeholder="Template name" aria-label="Template name">
+        <label><input type="checkbox" name="includeChildren" value="1"> include sub-organizations</label>
+        <button type="submit" class="btn btn-sm btn-secondary">Save as Template</button>
+      </form>
+      ${typeof canManage !== 'undefined' && canManage ? `
+      <form action="/organizations/${organization.id}/delete" method="POST" class="inline-form" onsubmit="return confirm('Delete this organization? This cannot be undone.')">
+        <button type="submit" class="btn btn-sm btn-danger">Delete Organization</button>
+      </form>
+      ` : ''}
+    </details>
+    ` : ''}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <h2>Sub-organizations (${children.length})</h2>
+    ${user && user.isAdmin && typeof canManage !== 'undefined' && canManage
+      ? `<a href="/organizations/new?parentId=${organization.id}" class="btn btn-sm btn-secondary">Add Sub-organization</a>`
+      : ''}
+  </div>
+  <div class="card-body">
+    ${children.length === 0 ? '<p class="text-muted">No sub-organizations.</p>' : `
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${children.map(c => `
+        <tr>
+          <td>
+            <a href="/organizations/${c.id}">${esc(c.name)}</a>
+            ${c.isAi ? '<span class="badge badge-info">AI</span>' : ''}
+          </td>
+          <td>${esc(c.description || '-')}</td>
+          <td>
+            <a href="/organizations/${c.id}" class="btn btn-sm btn-secondary">View</a>
+            ${user && user.isAdmin ? `<a href="/organizations/${c.id}/edit" class="btn btn-sm btn-primary">Edit</a>` : ''}
+          </td>
+        </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    `}
   </div>
 </div>
 
@@ -42,6 +114,22 @@ ${organization.aiGuidelines ? `
   </div>
   <div class="card-body">
     <pre class="guidelines-content">${esc(organization.aiGuidelines)}</pre>
+  </div>
+</div>
+` : ''}
+
+${user && user.isAdmin && organization.isAi ? `
+<div class="card">
+  <div class="card-header">
+    <h2>Agent</h2>
+  </div>
+  <div class="card-body">
+    ${typeof agentsEnabled === 'undefined' || !agentsEnabled ? '<p class="text-muted">Agents are disabled. Start the server with <code>WAYPOINT_AGENTS_ENABLED=true</code> to launch one here.</p>'
+      : mcpStatus.disabled ? '<p class="text-muted">AI access is disabled for this organization.</p>' : `
+    <p><a href="/agents">Open several agents side by side</a></p>
+    <div id="agent" data-org="${organization.id}"></div>
+    <script src="/public/js/agent.js"></script>
+    `}
   </div>
 </div>
 ` : ''}
@@ -109,8 +197,9 @@ ${typeof standards !== 'undefined' && standards.length > 0 ? `
 </div>
 
 <div class="card">
-  <div class="card-header">
+  <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
     <h2>Goals (${goals.length})</h2>
+    ${user && user.isAdmin ? `<a href="/admin/goals/create?orgId=${organization.id}" class="btn btn-sm btn-primary">Add Goal</a>` : ''}
   </div>
   <div class="card-body">
     ${goals.length === 0 ? '<p class="text-muted">No goals in this organization.</p>' : `
