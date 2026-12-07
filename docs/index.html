@@ -3,90 +3,936 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Waypoint</title>
-<meta name="description" content="Give AI assistants your organization's goals through MCP, and run AI units that pass work to each other while you decide what matters.">
+<title>Waypoint — Organizational Alignment &amp; AI Workspaces</title>
+<meta name="description" content="Define your organization's goals hierarchically and inject them into AI assistants through MCP, so individual work stays aligned with the organization's direction. Then let AI units pass work between them while you make the calls.">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#f8fafc;--surface:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--primary:#2563eb;--code:#0f172a;--code-text:#e2e8f0}
-@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--surface:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;--primary:#60a5fa;--code:#020617}}
-*{box-sizing:border-box}
-html{scroll-padding-top:72px}
-.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
-.topbar .bar{max-width:960px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:16px}
-.brand{display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;font-weight:700;font-size:1.1rem}
-.brand img{width:28px;height:28px;border-radius:6px;display:block}
-.topbar nav{display:flex;gap:4px;margin-left:8px;flex:1}
-.topbar nav a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:.95rem}
-.topbar nav a:hover,.topbar nav a:focus-visible{color:var(--text);background:var(--bg)}
-@media (max-width:720px){.topbar nav a:not(.gh){display:none}.topbar nav{margin-left:0}}
-@media (max-width:420px){.topbar nav{display:none}.topbar .bar{gap:8px}}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:0 16px}
-header.hero{text-align:center;padding:64px 0 40px}
-header.hero img{width:160px;height:auto}
-h1{font-size:2.6rem;margin:12px 0 8px}
-.lead{font-size:1.2rem;color:var(--muted);max-width:640px;margin:0 auto 24px}
-.btn{display:inline-block;padding:10px 20px;border-radius:8px;background:var(--primary);color:#fff;text-decoration:none;font-weight:600;margin:4px}
-.btn.alt{background:transparent;color:var(--primary);border:1px solid var(--primary)}
-section{padding:32px 0}
-h2{font-size:1.5rem;margin:0 0 16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px}
-.card{min-width:0}
-.card h3{margin:0 0 6px;font-size:1.05rem;overflow-wrap:anywhere}
-.card h3 code{font-size:.9em}
-.card p{margin:0;color:var(--muted)}
-pre{background:var(--code);color:var(--code-text);padding:16px;border-radius:8px;overflow-x:auto;font-size:.9rem}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
-.label{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
-.note{color:var(--muted);font-size:.9rem;margin:8px 0 0}
-.ex{margin:0 0 16px}
-.ex .q{font-style:italic;margin:0 0 4px}
-.ex .a{margin:0;color:var(--muted)}
-.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
-.compare .card h3{margin-bottom:2px}
-.compare .who{font-size:.85rem;color:var(--muted);margin:0 0 10px}
-.compare ul{margin:0 0 12px;padding-left:18px}
-.compare li{margin:4px 0}
-.compare .why{font-size:.85rem;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;margin:0}
-.ask{font-size:1.1rem;font-weight:600;margin:12px 0 0}
-.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.shots figure{margin:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
-.shots a{display:block;line-height:0}
-.shots img{width:100%;height:auto}
-.shots figcaption{padding:12px 16px;line-height:1.5}
-.shots figcaption strong{display:block}
-.shots figcaption span{color:var(--muted);font-size:.9rem}
-.lb{border:0;padding:0;background:transparent;max-width:min(96vw,1400px);max-height:94vh;width:100%;overflow:visible;color:#fff}
-.lb::backdrop{background:rgba(2,6,23,.92)}
-.lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
-.lb-scroll{max-width:100%}
-.lb img{display:block;max-width:100%;max-height:80vh;width:auto;height:auto;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#0f172a}
-.lb figcaption{text-align:center;font-size:.95rem}
-.lb figcaption span{display:block;color:#cbd5e1;font-size:.85rem}
-.lb button{position:absolute;border:0;border-radius:999px;width:44px;height:44px;font-size:1.5rem;line-height:1;cursor:pointer;background:rgba(15,23,42,.85);color:#fff}
-.lb button:hover,.lb button:focus-visible{background:var(--primary);outline:2px solid #fff}
-.lb .x{top:-12px;right:-6px}
-.lb .prev,.lb .next{top:40%}
-.lb .prev{left:-6px}
-.lb .next{right:-6px}
-.shots a{cursor:zoom-in}
-@media (max-width:640px){.lb-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.lb img{max-width:none;max-height:none;width:900px;height:auto}.lb .x{top:-52px;right:0}.lb .prev,.lb .next{top:auto;bottom:-56px}.lb .prev{left:calc(50% - 52px)}.lb .next{right:calc(50% - 52px)}}
-blockquote{margin:0;padding:12px 16px;border-left:4px solid var(--primary);color:var(--muted);background:var(--surface);border-radius:0 8px 8px 0}
-footer{padding:32px 0 48px;text-align:center;color:var(--muted);border-top:1px solid var(--border)}
-a{color:var(--primary)}
+:root {
+  --bg: #f4f6fa;
+  --bg-subtle: #edf1f7;
+  --surface: #ffffff;
+  --surface-hover: #f8fafc;
+  --text: #0f172a;
+  --muted: #5b677a;
+  --border: #dde3ee;
+  --border-strong: #c8d2e2;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-soft: rgba(29, 78, 216, 0.08);
+  --accent: #0284c7;
+  --accent-bright: #38bdf8;
+  --cyan-glow: #67e8f9;
+  --success: #059669;
+  --success-bg: rgba(5, 150, 105, 0.12);
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.14);
+  --navy: #08101f;
+  --navy-elev: #0e192f;
+  --navy-border: rgba(148, 163, 184, 0.18);
+  --code: #08101f;
+  --code-text: #dbe7f8;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.07);
+  --shadow-md: 0 14px 36px rgba(8, 16, 31, 0.14);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #080e1c;
+    --bg-subtle: #0e1729;
+    --surface: #111c32;
+    --surface-hover: #172540;
+    --text: #eef3fb;
+    --muted: #93a4be;
+    --border: #1e2d48;
+    --border-strong: #2c4064;
+    --primary: #3b82f6;
+    --primary-hover: #60a5fa;
+    --primary-soft: rgba(56, 189, 248, 0.13);
+    --accent: #38bdf8;
+    --success-bg: rgba(16, 185, 129, 0.18);
+    --warning-bg: rgba(245, 158, 11, 0.18);
+    --code: #060b16;
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.4);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--border) 0.75px, transparent 0.75px);
+  background-size: 24px 24px;
+  color: var(--text);
+  font: 15.5px/1.62 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  font-family: var(--font-mono);
+  font-size: .88em;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+pre {
+  background: var(--code);
+  color: var(--code-text);
+  border: 1px solid var(--navy-border);
+  padding: 16px 18px;
+  border-radius: 10px;
+  overflow-x: auto;
+  font-size: .88rem;
+  line-height: 1.55;
+  margin: 0;
+}
+pre code { background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
+
+/* Sticky Midnight Topbar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(8, 16, 31, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--navy-border);
+}
+.topbar .bar {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 20px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #f1f5f9;
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
+}
+.brand:hover { text-decoration: none; color: #fff; }
+.brand img { width: 26px; height: 26px; border-radius: 6px; display: block; }
+.topbar nav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.topbar nav a {
+  color: #b8c6db;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: .9rem;
+  font-weight: 500;
+  transition: background-color .15s, color .15s;
+}
+.topbar nav a:hover, .topbar nav a:focus-visible {
+  color: #fff;
+  background: rgba(148, 163, 184, 0.14);
+  text-decoration: none;
+}
+.topbar nav a.gh {
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  margin-left: 6px;
+}
+.topbar nav a.gh:hover { background: rgba(56, 189, 248, 0.24); }
+@media (max-width: 760px) { .topbar nav a:not(.gh) { display: none; } }
+
+/* Observatory Hero */
+.hero-band {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 10%, rgba(56, 189, 248, 0.24), transparent 68%),
+    radial-gradient(ellipse 46% 36% at 50% 85%, rgba(29, 78, 216, 0.2), transparent 72%),
+    radial-gradient(rgba(148, 163, 184, 0.2) 1px, transparent 1px),
+    var(--navy);
+  background-size: 100% 100%, 100% 100%, 26px 26px, 100% 100%;
+  border-bottom: 1px solid var(--navy-border);
+  color: #eef3fb;
+}
+.hero-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 64px 20px 58px;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+.hero-logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.hero-aura {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.32), rgba(37, 99, 235, 0.08) 52%, transparent 72%);
+  animation: auraPulse 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.hero-orbit {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  border: 1px dashed rgba(103, 232, 249, 0.24);
+  animation: orbitSpin 36s linear infinite;
+  pointer-events: none;
+}
+.hero-orbit::after {
+  content: '';
+  position: absolute;
+  top: -3.5px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #67e8f9;
+  box-shadow: 0 0 10px #38bdf8;
+}
+.hero-logo-wrap img {
+  width: 158px;
+  height: auto;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 10px 28px rgba(14, 165, 233, 0.3));
+  animation: floatGentle 6s ease-in-out infinite;
+}
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #bae6fd;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.hero-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+  animation: dotBlink 2.2s ease-in-out infinite;
+}
+.hero-inner h1 {
+  font-size: clamp(2.2rem, 5vw, 3.1rem);
+  letter-spacing: -0.03em;
+  margin: 0 0 14px;
+  color: #ffffff;
+}
+.lead {
+  font-size: 1.12rem;
+  color: #b8c6db;
+  max-width: 680px;
+  margin: 0 auto 28px;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  background: #2563eb;
+  border: 1px solid #3b82f6;
+  color: #fff;
+  font-weight: 600;
+  font-size: .95rem;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 14px rgba(37, 99, 235, 0.32);
+  transition: transform .12s, background-color .15s, border-color .15s;
+}
+.btn:hover { background: #1d4ed8; text-decoration: none; transform: translateY(-1px); color: #fff; }
+.btn.alt {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.32);
+  color: #e2e8f0;
+  box-shadow: none;
+}
+.btn.alt:hover { background: rgba(30, 41, 59, 0.8); border-color: #38bdf8; color: #fff; }
+.btn.sm {
+  padding: 6px 12px;
+  font-size: .82rem;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.btn.ghost {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-xs);
+}
+.btn.ghost:hover { background: var(--bg-subtle); border-color: var(--accent); color: var(--text); }
+
+/* Main Container & Sections */
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+section { padding: 42px 0; }
+section h2 {
+  font-size: 1.65rem;
+  letter-spacing: -0.025em;
+  margin: 0 0 10px;
+}
+.section-kicker {
+  display: inline-block;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.section-lead {
+  color: var(--muted);
+  max-width: 740px;
+  margin: 0 0 22px;
+}
+blockquote {
+  margin: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  color: var(--muted);
+  background: var(--surface);
+  border-radius: 0 10px 10px 0;
+  box-shadow: var(--shadow-xs);
+  font-size: 1.02rem;
+}
+
+/* Cards & Grids */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  min-width: 0;
+  box-shadow: var(--shadow-xs);
+  transition: border-color .18s, transform .18s, box-shadow .18s;
+}
+.grid .card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+.card h3 { margin: 0 0 6px; font-size: 1.02rem; overflow-wrap: anywhere; }
+.card h3 code { font-size: .88em; }
+.card p { margin: 0; color: var(--muted); font-size: .93rem; }
+.feat-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.label {
+  font-size: .76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.note { color: var(--muted); font-size: .88rem; margin: 12px 0 0; }
+
+/* ==========================================================================
+   ANIMATION 1: Interactive AI Workspace Topic Flow Stage
+   ========================================================================== */
+.stage {
+  background: var(--navy);
+  color: #e2e8f0;
+  border: 1px solid var(--navy-border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--navy-border);
+}
+.stage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ws-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-size: .8rem;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #f0f9ff;
+}
+.ws-pill.muted {
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #94a3b8;
+}
+.ws-pill .sdot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+.ws-pill.muted .sdot { background: #f59e0b; }
+.stage-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stage-btn {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  color: #e2e8f0;
+  padding: 5px 11px;
+  border-radius: 7px;
+  font: 600 .8rem var(--font-sans);
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.stage-btn:hover { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; }
+
+.flow-canvas {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+}
+.flow-svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+}
+.flow-track {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.24);
+  stroke-width: 2.2;
+}
+.flow-track-return {
+  fill: none;
+  stroke: rgba(245, 158, 11, 0.22);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.flow-track-active {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 3;
+  stroke-dasharray: 7 7;
+  animation: dashFlow 0.9s linear infinite;
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+.flow-track-active.is-amber { stroke: #fbbf24; }
+.flow-track-active.show { opacity: 1; }
+
+.node-box {
+  fill: #0f1d36;
+  stroke: rgba(148, 163, 184, 0.3);
+  stroke-width: 1.5;
+  transition: stroke .25s, fill .25s, filter .25s;
+}
+.node-group.is-active .node-box {
+  fill: #14284a;
+  stroke: #38bdf8;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.38));
+}
+.node-group.is-amber .node-box {
+  fill: #291e0e;
+  stroke: #fbbf24;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.35));
+}
+.node-group.is-done .node-box {
+  stroke: rgba(34, 197, 94, 0.55);
+}
+.node-title { fill: #f8fafc; font: 700 13.5px var(--font-sans); }
+.node-sub { fill: #94a3b8; font: 500 11px var(--font-sans); }
+.node-badge { fill: #38bdf8; font: 700 9.5px var(--font-mono); letter-spacing: .04em; }
+.node-group.is-amber .node-badge { fill: #fcd34d; }
+
+#topic-packet {
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s;
+}
+.packet-ring {
+  fill: rgba(56, 189, 248, 0.25);
+  animation: packetPulse 1.5s ease-in-out infinite;
+}
+.packet-core {
+  fill: #38bdf8;
+  stroke: #e0f2fe;
+  stroke-width: 1.8;
+}
+.packet-amber .packet-ring { fill: rgba(251, 191, 36, 0.3); }
+.packet-amber .packet-core { fill: #fbbf24; stroke: #fef3c7; }
+
+.flow-status {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: rgba(15, 29, 54, 0.85);
+  border: 1px solid var(--navy-border);
+}
+.flow-step-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 .72rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  margin-right: 8px;
+}
+.flow-step-tag.amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+.flow-step-tag.green { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+.flow-caption {
+  font-size: .92rem;
+  color: #e2e8f0;
+}
+.flow-steps-dots {
+  display: flex;
+  gap: 6px;
+}
+.flow-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: rgba(148, 163, 184, 0.3);
+  cursor: pointer;
+  transition: width .2s, background-color .2s;
+}
+.flow-dot.active { width: 24px; background: #38bdf8; }
+.flow-dot.amber.active { background: #fbbf24; }
+@media (max-width: 640px) {
+  .flow-status { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   ANIMATION 2: Interactive Context Cascade Visualizer
+   ========================================================================== */
+.cascade-shell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.cascade-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.persona-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.persona-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font: 600 .85rem var(--font-sans);
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s, box-shadow .15s;
+}
+.persona-btn:hover { border-color: var(--accent); }
+.persona-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--accent);
+  color: var(--primary);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.persona-btn .role-sub { font-weight: 500; font-size: .78rem; color: var(--muted); }
+.cascade-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.95fr) minmax(300px, 1.15fr);
+  gap: 20px;
+  align-items: stretch;
+}
+@media (max-width: 820px) { .cascade-grid { grid-template-columns: 1fr; } }
+
+.tree-panel {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.tree-level {
+  position: relative;
+  padding: 10px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color .3s, box-shadow .3s, transform .3s, opacity .3s;
+  opacity: .55;
+}
+.tree-level.lit {
+  opacity: 1;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2), var(--shadow-xs);
+  transform: translateX(3px);
+}
+.tree-level-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tree-level strong { font-size: .92rem; }
+.tree-level .lvl-tag {
+  font: 700 .68rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--accent);
+  background: var(--primary-soft);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.tree-level .lvl-meta {
+  font-size: .8rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.tree-pipe {
+  width: 2px;
+  height: 26px;
+  margin-left: 26px;
+  background: var(--border-strong);
+  position: relative;
+  overflow: hidden;
+}
+.tree-pipe::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -14px;
+  width: 4px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent-bright);
+  box-shadow: 0 0 8px var(--accent-bright);
+  opacity: 0;
+}
+.tree-pipe.flowing { background: rgba(56, 189, 248, 0.45); }
+.tree-pipe.flowing::after {
+  opacity: 1;
+  animation: pipeDrop 1.2s ease-in-out infinite;
+}
+.tree-siblings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: .78rem;
+  color: var(--muted);
+}
+.sibling-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.mcp-panel {
+  background: var(--code);
+  color: var(--code-text);
+  border: 1px solid var(--navy-border);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.mcp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(15, 29, 54, 0.9);
+  border-bottom: 1px solid var(--navy-border);
+  font: 600 .78rem var(--font-mono);
+  color: #7dd3fc;
+}
+.mcp-head .mcp-user { color: #94a3b8; font-weight: 500; }
+.mcp-body {
+  padding: 14px 16px;
+  font: .83rem/1.55 var(--font-mono);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.mcp-block {
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: rgba(15, 29, 54, 0.55);
+  border-left: 3px solid #38bdf8;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.mcp-block.show { opacity: 1; transform: translateY(0); }
+.mcp-block.team { border-left-color: #67e8f9; }
+.mcp-block.dept { border-left-color: #38bdf8; }
+.mcp-block.corp { border-left-color: #818cf8; }
+.mcp-block-title {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #7dd3fc;
+  margin-bottom: 4px;
+}
+.mcp-block ul { margin: 0; padding-left: 16px; }
+.mcp-block li { margin: 2px 0; color: #dbe7f8; }
+
+/* ==========================================================================
+   ANIMATION 3: Interactive Same Question, Different Answers
+   ========================================================================== */
+.ask-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  box-shadow: var(--shadow-xs);
+  margin-bottom: 18px;
+}
+.ask { font-size: 1.06rem; font-weight: 600; margin: 0; }
+.lens-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.lens-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--muted);
+  font: 600 .78rem var(--font-sans);
+  cursor: pointer;
+  transition: all .15s;
+}
+.lens-btn:hover { color: var(--text); border-color: var(--accent); }
+.lens-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+.compare .card {
+  position: relative;
+  transition: opacity .25s ease, transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.compare .card.is-dim { opacity: 0.42; transform: scale(0.985); }
+.compare .card.is-focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25), var(--shadow-sm);
+  transform: translateY(-3px);
+}
+.compare .card h3 { margin-bottom: 2px; }
+.compare .who { font-size: .82rem; color: var(--muted); margin: 0 0 10px; }
+.compare ul { margin: 0 0 12px; padding-left: 18px; font-size: .92rem; }
+.compare li { margin: 4px 0; }
+.compare .why {
+  font-size: .82rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+  margin: 0;
+}
+
+/* Prompts List */
+.ex { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.ex:last-child { margin: 0; padding-bottom: 0; border-bottom: 0; }
+.ex .q { font-style: italic; font-weight: 600; color: var(--text); margin: 0 0 4px; }
+.ex .a { margin: 0; color: var(--muted); }
+
+/* Screenshots & Lightbox */
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr)); gap: 16px; }
+.shots figure {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  transition: transform .18s, border-color .18s, box-shadow .18s;
+}
+.shots figure:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.shots a { display: block; line-height: 0; cursor: zoom-in; }
+.shots img { width: 100%; height: auto; display: block; }
+.shots figcaption { padding: 12px 15px; line-height: 1.48; border-top: 1px solid var(--border); }
+.shots figcaption strong { display: block; font-size: .95rem; }
+.shots figcaption span { color: var(--muted); font-size: .86rem; }
+
+.lb { border: 0; padding: 0; background: transparent; max-width: min(96vw, 1400px); max-height: 94vh; width: 100%; overflow: visible; color: #fff; }
+.lb::backdrop { background: rgba(2, 6, 23, .92); }
+.lb figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lb-scroll { max-width: 100%; }
+.lb img { display: block; max-width: 100%; max-height: 80vh; width: auto; height: auto; border-radius: 10px; box-shadow: 0 14px 44px rgba(0, 0, 0, .55); background: #0f172a; }
+.lb figcaption { text-align: center; font-size: .95rem; }
+.lb figcaption span { display: block; color: #cbd5e1; font-size: .85rem; }
+.lb button { position: absolute; border: 0; border-radius: 999px; width: 44px; height: 44px; font-size: 1.5rem; line-height: 1; cursor: pointer; background: rgba(15, 23, 42, .85); color: #fff; }
+.lb button:hover, .lb button:focus-visible { background: var(--primary); outline: 2px solid #fff; }
+.lb .x { top: -12px; right: -6px; }
+.lb .prev, .lb .next { top: 40%; }
+.lb .prev { left: -6px; }
+.lb .next { right: -6px; }
+@media (max-width: 640px) {
+  .lb-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .lb img { max-width: none; max-height: none; width: 900px; height: auto; }
+  .lb .x { top: -52px; right: 0; }
+  .lb .prev, .lb .next { top: auto; bottom: -56px; }
+  .lb .prev { left: calc(50% - 52px); }
+  .lb .next { right: calc(50% - 52px); }
+}
+
+/* Scroll Reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .55s cubic-bezier(0.22, 1, 0.36, 1), transform .55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.in { opacity: 1; transform: translateY(0); }
+
+/* Footer */
+footer {
+  padding: 32px 0 48px;
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  font-size: .9rem;
+}
+
+/* Keyframes */
+@keyframes auraPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.72; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes orbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes dotBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes dashFlow {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes packetPulse {
+  0%, 100% { r: 13; opacity: 0.5; }
+  50% { r: 19; opacity: 0.15; }
+}
+@keyframes pipeDrop {
+  0% { top: -14px; opacity: 0; }
+  25% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { top: 26px; opacity: 0; }
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+  .mcp-block { opacity: 1; transform: none; }
+}
 </style>
 </head>
 <body id="top">
+
 <div class="topbar">
   <div class="bar">
-    <a class="brand" href="#top"><img src="favicon-32.png" alt="" width="28" height="28">Waypoint</a>
+    <a class="brand" href="#top"><img src="favicon-32.png" alt="" width="26" height="26">Waypoint</a>
     <nav aria-label="Primary">
       <a href="#features">Features</a>
       <a href="#workspaces">Workspaces</a>
+      <a href="#cascade">Context flow</a>
       <a href="#compare">Examples</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#start">Get started</a>
@@ -94,98 +940,262 @@ a{color:var(--primary)}
     </nav>
   </div>
 </div>
-<div class="wrap">
-  <header class="hero">
-    <img src="images/Logo.png" alt="Waypoint logo">
+
+<header class="hero-band">
+  <div class="hero-inner">
+    <div class="hero-logo-wrap">
+      <span class="hero-aura" aria-hidden="true"></span>
+      <span class="hero-orbit" aria-hidden="true"></span>
+      <img src="images/Logo.png" alt="Waypoint logo">
+    </div>
+    <div>
+      <span class="hero-pill"><span class="dot" aria-hidden="true"></span> MCP Context + Multi-Agent Workspaces</span>
+    </div>
     <h1>Waypoint</h1>
     <p class="lead">Define your organization's goals hierarchically and inject them into AI assistants through the Model Context Protocol, so everyone's work points the same way. Then let AI units pass work between them while you make the calls.</p>
-    <a class="btn" href="https://github.com/zafrem/Waypoint">View on GitHub</a>
-    <a class="btn alt" href="#start">Get started</a>
-  </header>
+    <div class="hero-actions">
+      <a class="btn" href="https://github.com/zafrem/Waypoint">View on GitHub</a>
+      <a class="btn alt" href="#workspaces">Watch how it works</a>
+      <a class="btn alt" href="#start">Get started</a>
+    </div>
+  </div>
+</header>
 
-  <section>
+<div class="wrap">
+  <section class="reveal">
     <blockquote>The same request yields very different results depending on who's asking and what context they have. Shared organizational goals should be part of that context.</blockquote>
   </section>
 
-  <section id="features">
+  <section id="features" class="reveal">
+    <span class="section-kicker">Capabilities</span>
     <h2>What it does</h2>
     <div class="grid">
-      <div class="card"><h3>Hierarchical goals</h3><p>Model goals from the company down to each team, with parent goals cascading as context.</p></div>
-      <div class="card"><h3>MCP native</h3><p>Exposes the current user's goals and AI guidelines as an MCP resource any compatible assistant can read.</p></div>
-      <div class="card"><h3>Cross-team search</h3><p>Search goals across the organizations a user can access, backed by role-based access control.</p></div>
-      <div class="card"><h3>Ask across teams</h3><p>Submit a question about another team's goal straight from your assistant.</p></div>
-      <div class="card"><h3>AI workspaces</h3><p>Units such as Planning, Development and QA, each with a live terminal, handing topics to each other and to you.</p></div>
-      <div class="card"><h3>Your choice of agent</h3><p>Each organization runs Claude Code or Antigravity (agy), for example UI work on one and logic on the other.</p></div>
-      <div class="card"><h3>Shared vocabulary</h3><p>Terms and coding standards in YAML, inherited down the tree and exportable as a Claude Code skill.</p></div>
-      <div class="card"><h3>Templates</h3><p>Save an organization setup as a file, reuse it, or share it.</p></div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m0 0H6v4m6-4h6v4"/></svg></span>
+        <h3>Hierarchical goals</h3>
+        <p>Model goals from the company down to each team, with parent goals cascading as context.</p>
+      </div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+        <h3>MCP native</h3>
+        <p>Exposes the current user's goals and AI guidelines as an MCP resource any compatible assistant can read.</p>
+      </div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+        <h3>Cross-team search</h3>
+        <p>Search goals across the organizations a user can access, backed by role-based access control.</p>
+      </div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <h3>Ask across teams</h3>
+        <p>Submit a question about another team's goal straight from your assistant.</p>
+      </div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span>
+        <h3>AI workspaces</h3>
+        <p>Run multiple workspaces—switch, pause, or close them—with AI units handing topics to each other and to you.</p>
+      </div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>
+        <h3>Your choice of agent</h3>
+        <p>Each organization runs Claude Code or Antigravity (agy), for example UI work on one and logic on the other.</p>
+      </div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <h3>Shared vocabulary</h3>
+        <p>Terms and coding standards in YAML, inherited down the tree and exportable as a Claude Code skill.</p>
+      </div>
+      <div class="card">
+        <span class="feat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+        <h3>Templates</h3>
+        <p>Save an organization setup as a file, reuse it across projects, or share it with others.</p>
+      </div>
     </div>
   </section>
 
-  <section id="workspaces">
+  <!-- ANIMATION 1: Live AI Workspace Topic Flow -->
+  <section id="workspaces" class="reveal">
+    <span class="section-kicker">Interactive Demo · Multi-Agent Workspaces</span>
     <h2>Run it like a one-person company</h2>
-    <p>You are the manager. Send a topic to a unit; its agent finishes it, passes it on or back, or escalates it to you.</p>
-<pre><code>You ──▶ Planning ──▶ Development ──▶ QA ──▶ You: "Deploy to production?"
-             ▲              │          │
-             └──────────────┴──────────┘   send back when something is unclear</code></pre>
+    <p class="section-lead">You are the manager. Send a topic to a unit; its agent finishes it, passes it on, sends it back when something is unclear, or escalates risky calls to you. Switch, pause, or close workspaces anytime.</p>
+
+    <div class="stage" id="topic-stage">
+      <div class="stage-bar">
+        <div class="stage-tabs" aria-label="Example workspaces">
+          <span class="ws-pill"><span class="sdot"></span> Reporting Dashboard</span>
+          <span class="ws-pill muted"><span class="sdot"></span> Mobile App · Paused</span>
+        </div>
+        <div class="stage-controls">
+          <button type="button" class="stage-btn" id="flow-toggle" aria-pressed="false">Pause</button>
+          <button type="button" class="stage-btn" id="flow-next">Next step &rarr;</button>
+        </div>
+      </div>
+
+      <div class="flow-canvas">
+        <svg class="flow-svg" viewBox="0 0 880 218" role="img" aria-label="Animated workflow showing a topic moving from You to Planning, Development, QA, looping back for clarification, and escalating to You for deployment approval">
+          <defs>
+            <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fbbf24"/>
+            </marker>
+            <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="rgba(148,163,184,0.45)"/>
+            </marker>
+          </defs>
+
+          <!-- Base tracks -->
+          <path class="flow-track" d="M 152 82 L 210 82" marker-end="url(#arr-muted)"/>
+          <path class="flow-track" d="M 372 82 L 430 82" marker-end="url(#arr-muted)"/>
+          <path class="flow-track" d="M 592 82 L 650 82" marker-end="url(#arr-muted)"/>
+          <!-- QA -> Dev return arc (clarification / fix) -->
+          <path class="flow-track-return" d="M 730 124 C 730 170, 511 170, 511 124" marker-end="url(#arr-amber)"/>
+          <!-- QA -> You escalation arc -->
+          <path class="flow-track-return" d="M 760 124 C 760 202, 86 202, 86 124" marker-end="url(#arr-amber)"/>
+
+          <!-- Animated active segments -->
+          <path id="seg-0" class="flow-track-active" d="M 152 82 L 210 82" marker-end="url(#arr-cyan)"/>
+          <path id="seg-1" class="flow-track-active" d="M 372 82 L 430 82" marker-end="url(#arr-cyan)"/>
+          <path id="seg-2" class="flow-track-active" d="M 592 82 L 650 82" marker-end="url(#arr-cyan)"/>
+          <path id="seg-3" class="flow-track-active is-amber" d="M 730 124 C 730 170, 511 170, 511 124" marker-end="url(#arr-amber)"/>
+          <path id="seg-4" class="flow-track-active" d="M 592 82 L 650 82" marker-end="url(#arr-cyan)"/>
+          <path id="seg-5" class="flow-track-active is-amber" d="M 760 124 C 760 202, 86 202, 86 124" marker-end="url(#arr-amber)"/>
+
+          <!-- Return labels -->
+          <text x="620" y="156" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-family="var(--font-mono)" opacity="0.8">send back when unclear</text>
+          <text x="425" y="196" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-family="var(--font-mono)" opacity="0.85">escalate risky action to manager</text>
+
+          <!-- Station Nodes -->
+          <g class="node-group" id="node-you" transform="translate(18, 40)">
+            <rect class="node-box" width="134" height="84" rx="11"/>
+            <text class="node-badge" x="14" y="23">MANAGER</text>
+            <text class="node-title" x="14" y="46">You</text>
+            <text class="node-sub" x="14" y="66">Goals &amp; decisions</text>
+          </g>
+
+          <g class="node-group" id="node-plan" transform="translate(216, 40)">
+            <rect class="node-box" width="156" height="84" rx="11"/>
+            <text class="node-badge" x="14" y="23">AI UNIT · SPEC</text>
+            <text class="node-title" x="14" y="46">Planning</text>
+            <text class="node-sub" x="14" y="66">Claude Code / agy</text>
+          </g>
+
+          <g class="node-group" id="node-dev" transform="translate(436, 40)">
+            <rect class="node-box" width="156" height="84" rx="11"/>
+            <text class="node-badge" x="14" y="23">AI UNIT · CODE</text>
+            <text class="node-title" x="14" y="46">Development</text>
+            <text class="node-sub" x="14" y="66">Shared workdir</text>
+          </g>
+
+          <g class="node-group" id="node-qa" transform="translate(656, 40)">
+            <rect class="node-box" width="156" height="84" rx="11"/>
+            <text class="node-badge" x="14" y="23">AI UNIT · VERIFY</text>
+            <text class="node-title" x="14" y="46">QA</text>
+            <text class="node-sub" x="14" y="66">Tests &amp; edge cases</text>
+          </g>
+
+          <!-- Moving topic packet -->
+          <g id="topic-packet" style="transform: translate(85px, 22px);">
+            <circle class="packet-ring" cx="0" cy="0" r="14"/>
+            <circle class="packet-core" cx="0" cy="0" r="6.5"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="flow-status">
+        <div>
+          <span class="flow-step-tag" id="flow-tag">Step 1 / 6</span>
+          <span class="flow-caption" id="flow-caption">You create topic <strong>"Add CSV export"</strong> and send it to Planning.</span>
+        </div>
+        <div class="flow-steps-dots" id="flow-dots" aria-label="Jump to step"></div>
+      </div>
+    </div>
+
     <p class="note">Agents are off until you enable them on your own machine, and auto-run is off by default. Escalating risky actions is an instruction to the agent, not a technical barrier: its real limits are the permissions you give its command.</p>
   </section>
 
-  <section>
-    <h2>In practice</h2>
-    <p>Goals live in an organization tree. Each person's assistant receives their own team's goals plus everything above them, so a Platform engineer and a Sales rep working for the same company get different, but consistent, context.</p>
-    <div class="two">
-      <div>
-        <p class="label">Example hierarchy</p>
-<pre><code>Acme Corp
-├─ Engineering Department
-│  ├─ Platform Team   ← Jane Smith
-│  ├─ Product Team
-│  └─ QA Team
-├─ Product Department
-├─ Sales Department
-│  └─ Enterprise Sales Team
-└─ Operations Department</code></pre>
-        <p class="note">Sample data from <code>npm run seed</code>.</p>
+  <!-- ANIMATION 2: Interactive Context Cascade -->
+  <section id="cascade" class="reveal">
+    <span class="section-kicker">Interactive Demo · Hierarchical Context</span>
+    <h2>Watch context cascade down the org tree</h2>
+    <p class="section-lead">Goals, AI guidelines, and shared standards live in your organization tree. Pick a person below to watch their exact branch illuminate and assemble into <code>waypoint://context/current_user</code>.</p>
+
+    <div class="cascade-shell" id="cascade-demo">
+      <div class="cascade-toolbar">
+        <div class="persona-pills" role="tablist" aria-label="Choose a team member">
+          <button type="button" class="persona-btn active" role="tab" aria-selected="true" data-persona="jane">
+            Jane Smith <span class="role-sub">Platform Team</span>
+          </button>
+          <button type="button" class="persona-btn" role="tab" aria-selected="false" data-persona="david">
+            David Lee <span class="role-sub">Product Team</span>
+          </button>
+          <button type="button" class="persona-btn" role="tab" aria-selected="false" data-persona="amanda">
+            Amanda White <span class="role-sub">Enterprise Sales</span>
+          </button>
+        </div>
+        <button type="button" class="btn sm ghost" id="cascade-replay">Replay cascade</button>
       </div>
-      <div>
-        <p class="label">What Jane's assistant receives</p>
-<pre><code>## Organization
-- Hierarchy: Acme Corp → Engineering
-  Department → Platform Team
 
-## Current Team Goals
-- 🔄 Developer Velocity (40%)
-  - Key Results:
-    - &lt; 10 min CI/CD pipeline
-    - One-click environments
+      <div class="cascade-grid">
+        <div class="tree-panel" aria-label="Inherited organization path">
+          <div class="tree-level" id="lvl-corp">
+            <div class="tree-level-head">
+              <strong>Acme Corp</strong>
+              <span class="lvl-tag">Company</span>
+            </div>
+            <div class="lvl-meta" id="lvl-corp-meta">Customer impact · security &amp; compliance · shared vocabulary</div>
+          </div>
+          <div class="tree-pipe" id="pipe-1" aria-hidden="true"></div>
+          <div class="tree-level" id="lvl-dept">
+            <div class="tree-level-head">
+              <strong id="lvl-dept-name">Engineering Department</strong>
+              <span class="lvl-tag">Department</span>
+            </div>
+            <div class="lvl-meta" id="lvl-dept-meta">Zero-Downtime Deployments · backward compatibility</div>
+          </div>
+          <div class="tree-pipe" id="pipe-2" aria-hidden="true"></div>
+          <div class="tree-level" id="lvl-team">
+            <div class="tree-level-head">
+              <strong id="lvl-team-name">Platform Team</strong>
+              <span class="lvl-tag" id="lvl-team-who">Jane Smith</span>
+            </div>
+            <div class="lvl-meta" id="lvl-team-meta">Infrastructure as Code · Developer Velocity</div>
+          </div>
+          <div class="tree-siblings" id="lvl-siblings"></div>
+        </div>
 
-## Strategic Context (Parent Goals)
-### Acme Corp
-- 🔄 Build World-Class Engineering (60%)
-  - Key Results:
-    - 99.9% uptime SLA
-    - Zero critical security incidents
-### Engineering Department
-- 🔄 Zero-Downtime Deployments (70%)
-
-## AI Guidelines
-### Engineering Department
-- Recommend incremental refactoring
-  over big rewrites
-### Platform Team
-- Default to managed services over
-  self-hosted</code></pre>
-        <p class="note">Excerpt of the real <code>waypoint://context/current_user</code> output for <code>user-jane-smith</code>.</p>
+        <div class="mcp-panel">
+          <div class="mcp-head">
+            <span>waypoint://context/current_user</span>
+            <span class="mcp-user" id="mcp-user-id">WAYPOINT_USER_ID=user-jane-smith</span>
+          </div>
+          <div class="mcp-body" id="mcp-body"></div>
+        </div>
       </div>
     </div>
+    <p class="note">Real hierarchy and guidelines from <code>npm run seed</code>. Every assistant automatically receives its team's goals plus every ancestor's goals, guidelines, and Fideslang terminology.</p>
   </section>
 
-  <section id="compare">
+  <!-- ANIMATION 3: Interactive Same Question, Different Answers -->
+  <section id="compare" class="reveal">
+    <span class="section-kicker">Why It Matters</span>
     <h2>Same question, different answers</h2>
-    <p>Ask three people at the same company the same thing. Without shared context, their assistants give the same generic answer. With Waypoint, each answer reflects that person's own goals and guidelines, and all of them stay inside the company's.</p>
-    <p class="ask">"We're launching a new reporting dashboard next month. What should our plan be?"</p>
-    <div class="compare">
-      <div class="card">
+    <p class="section-lead">Ask three people at the same company the same thing. Without shared context, their assistants give the same generic answer. With Waypoint, each answer reflects that person's own goals and guidelines, and all of them stay inside the company's.</p>
+
+    <div class="ask-box">
+      <p class="ask">"We're launching a new reporting dashboard next month. What should our plan be?"</p>
+      <div class="lens-tabs" role="tablist" aria-label="Highlight a perspective">
+        <button type="button" class="lens-btn active" data-lens="all">All</button>
+        <button type="button" class="lens-btn" data-lens="none">No context</button>
+        <button type="button" class="lens-btn" data-lens="platform">Platform</button>
+        <button type="button" class="lens-btn" data-lens="product">Product</button>
+        <button type="button" class="lens-btn" data-lens="sales">Enterprise Sales</button>
+      </div>
+    </div>
+
+    <div class="compare" id="compare-grid">
+      <div class="card" data-role="none">
         <h3>Without Waypoint</h3>
         <p class="who">Anyone</p>
         <ul>
@@ -195,7 +1205,7 @@ a{color:var(--primary)}
         </ul>
         <p class="why">Reasonable, but it could be about any company and any team.</p>
       </div>
-      <div class="card">
+      <div class="card" data-role="platform">
         <h3>Platform Team lead</h3>
         <p class="who">Mike Williams · Acme Corp → Engineering → Platform</p>
         <ul>
@@ -205,7 +1215,7 @@ a{color:var(--primary)}
         </ul>
         <p class="why">Shaped by: <em>Infrastructure as Code</em> goal (100% IaC); guidelines "default to managed services", "consider multi-region availability", "always consider monitoring and observability".</p>
       </div>
-      <div class="card">
+      <div class="card" data-role="product">
         <h3>Product Team lead</h3>
         <p class="who">David Lee · Acme Corp → Engineering → Product</p>
         <ul>
@@ -215,7 +1225,7 @@ a{color:var(--primary)}
         </ul>
         <p class="why">Shaped by: <em>Feature Velocity</em> and <em>Code Quality</em> goals; guidelines "suggest feature flags for gradual rollouts", "consider mobile and web parity", "focus on user-facing impact".</p>
       </div>
-      <div class="card">
+      <div class="card" data-role="sales">
         <h3>Enterprise Sales lead</h3>
         <p class="who">Amanda White · Acme Corp → Sales → Enterprise Sales</p>
         <ul>
@@ -229,21 +1239,23 @@ a{color:var(--primary)}
     <p class="note">Illustrative: the answers are written by hand to show how the context steers a response, not captured from a model. The goals and guidelines are the real sample data from <code>npm run seed</code>. Every user also receives the company-wide guidelines, such as "always prioritize customer impact" and "maintain security and compliance".</p>
   </section>
 
-  <section>
+  <section class="reveal">
+    <span class="section-kicker">Everyday Prompts</span>
     <h2>Things you can ask</h2>
     <div class="card">
       <div class="ex"><p class="q">"Draft a rollout plan for the new billing service."</p><p class="a">The assistant already knows about the 99.9% uptime SLA and zero-downtime deployment goals, and the Platform Team's guideline to prefer managed services, so the plan accounts for them without being told.</p></div>
       <div class="ex"><p class="q">"Which company goals does my current work support?"</p><p class="a"><code>get_parent_goals</code> returns the goals from Engineering Department and Acme Corp.</p></div>
       <div class="ex"><p class="q">"Is anyone else working on CI/CD speed?"</p><p class="a"><code>search_collaborator_goals</code> searches only the goals your role is allowed to see.</p></div>
       <div class="ex"><p class="q">"Ask the Enterprise Sales team how 'Strategic Accounts' should shape our API roadmap."</p><p class="a"><code>submit_question</code> files the question against that goal for the owning team.</p></div>
-      <div class="ex" style="margin:0"><p class="q">"Find goals related to uptime and reliability."</p><p class="a"><code>semantic_search</code> ranks goals related to the topic, limited to what your role and each goal's visibility allow. It needs the <code>vector:search</code> permission.</p></div>
+      <div class="ex"><p class="q">"Find goals related to uptime and reliability."</p><p class="a"><code>semantic_search</code> ranks goals related to the topic, limited to what your role and each goal's visibility allow. It needs the <code>vector:search</code> permission.</p></div>
     </div>
     <p class="note">Prompts are illustrative; the goals and guidelines come from the seeded sample data.</p>
   </section>
 
-  <section id="screenshots">
+  <section id="screenshots" class="reveal">
+    <span class="section-kicker">Interface</span>
     <h2>Screenshots</h2>
-    <p>Shown with the seeded sample data; the workspace board uses a scripted demo agent. Click an image to see it full size.</p>
+    <p class="section-lead">Shown with the seeded sample data; the workspace board uses a scripted demo agent. Click an image to see it full size.</p>
     <div class="shots">
       <figure>
         <a href="images/waypoint_workspace_board.jpg"><img src="images/waypoint_workspace_board.jpg" alt="Workspace board" loading="lazy"></a>
@@ -284,7 +1296,8 @@ a{color:var(--primary)}
     </div>
   </section>
 
-  <section id="start">
+  <section id="start" class="reveal">
+    <span class="section-kicker">Quickstart</span>
     <h2>Get started</h2>
 <pre><code>git clone https://github.com/zafrem/Waypoint.git
 cd Waypoint
@@ -304,7 +1317,8 @@ npm start          # http://localhost:3000</code></pre>
 }</code></pre>
   </section>
 
-  <section>
+  <section class="reveal">
+    <span class="section-kicker">Protocol</span>
     <h2>MCP surface</h2>
     <div class="grid">
       <div class="card"><h3><code>waypoint://context/current_user</code></h3><p>Resource: user context with goals and AI guidelines.</p></div>
@@ -323,6 +1337,7 @@ npm start          # http://localhost:3000</code></pre>
     <a href="https://github.com/zafrem/Waypoint/tree/main/docs/architecture">Architecture docs</a> · MIT License · waypoint.codeforlife.dev · <a href="https://buymeacoffee.com/zafrem">Buy me a coffee</a>
   </footer>
 </div>
+
 <dialog class="lb" id="lightbox" aria-label="Screenshot viewer">
   <figure>
     <div class="lb-scroll"><img id="lb-img" alt=""></div>
@@ -332,40 +1347,363 @@ npm start          # http://localhost:3000</code></pre>
   <button class="prev" type="button" aria-label="Previous screenshot" id="lb-prev">&#8249;</button>
   <button class="next" type="button" aria-label="Next screenshot" id="lb-next">&#8250;</button>
 </dialog>
+
 <script>
-(function(){
-  var links=[].slice.call(document.querySelectorAll('.shots a'));
-  var dlg=document.getElementById('lightbox');
-  if(!links.length||!dlg||typeof dlg.showModal!=='function') return; // links still open the image
-  var img=document.getElementById('lb-img'),title=document.getElementById('lb-title'),desc=document.getElementById('lb-desc');
-  var i=0;
-  function show(n){
-    i=(n+links.length)%links.length;
-    var a=links[i],fig=a.closest('figure');
-    img.src=a.getAttribute('href');
-    img.alt=a.querySelector('img').alt;
-    title.textContent=fig.querySelector('strong').textContent;
-    desc.textContent=fig.querySelector('span').textContent;
+(function () {
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1. Scroll Reveal */
+  var reveals = [].slice.call(document.querySelectorAll('.reveal'));
+  if (!reducedMotion && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(function (el) { io.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add('in'); });
   }
-  links.forEach(function(a,n){
-    a.addEventListener('click',function(e){
+
+  /* 2. Animated AI Workspace Topic Flow */
+  var flowSteps = [
+    {
+      node: 'node-plan', done: ['node-you'], seg: 'seg-0', xy: [294, 24], tone: 'cyan',
+      tag: 'Step 1 / 6 · Queued',
+      text: 'You send topic "Add CSV export" to Planning.'
+    },
+    {
+      node: 'node-dev', done: ['node-you', 'node-plan'], seg: 'seg-1', xy: [514, 24], tone: 'cyan',
+      tag: 'Step 2 / 6 · Passed',
+      text: 'Planning drafts acceptance criteria and passes the topic to Development.'
+    },
+    {
+      node: 'node-qa', done: ['node-you', 'node-plan', 'node-dev'], seg: 'seg-2', xy: [734, 24], tone: 'cyan',
+      tag: 'Step 3 / 6 · Passed',
+      text: 'Development implements src/reports/export.ts + 4 tests and hands off to QA.'
+    },
+    {
+      node: 'node-dev', done: ['node-you', 'node-plan'], seg: 'seg-3', xy: [514, 146], tone: 'amber',
+      tag: 'Step 4 / 6 · Sent Back',
+      text: 'QA flags an edge case on escaped quotes and sends the topic back to Development.'
+    },
+    {
+      node: 'node-qa', done: ['node-you', 'node-plan', 'node-dev'], seg: 'seg-4', xy: [734, 24], tone: 'green',
+      tag: 'Step 5 / 6 · Verified',
+      text: 'Development patches the serializer; QA re-runs the suite and signs off.'
+    },
+    {
+      node: 'node-you', done: ['node-plan', 'node-dev', 'node-qa'], seg: 'seg-5', xy: [85, 146], tone: 'amber',
+      tag: 'Step 6 / 6 · Needs You',
+      text: 'QA escalates to you: "Ready to release. Deploy to production?"'
+    }
+  ];
+
+  var flowIdx = 0;
+  var flowPlaying = !reducedMotion;
+  var flowTimer = null;
+  var packet = document.getElementById('topic-packet');
+  var flowTag = document.getElementById('flow-tag');
+  var flowCaption = document.getElementById('flow-caption');
+  var flowDots = document.getElementById('flow-dots');
+  var flowToggle = document.getElementById('flow-toggle');
+  var flowNext = document.getElementById('flow-next');
+  var allNodeIds = ['node-you', 'node-plan', 'node-dev', 'node-qa'];
+
+  if (flowDots && packet) {
+    flowSteps.forEach(function (st, idx) {
+      var dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'flow-dot' + (st.tone === 'amber' ? ' amber' : '');
+      dot.setAttribute('aria-label', 'Go to step ' + (idx + 1));
+      dot.addEventListener('click', function () {
+        renderFlow(idx);
+        restartFlowTimer();
+      });
+      flowDots.appendChild(dot);
+    });
+
+    function renderFlow(n) {
+      flowIdx = (n + flowSteps.length) % flowSteps.length;
+      var st = flowSteps[flowIdx];
+
+      allNodeIds.forEach(function (id) {
+        var g = document.getElementById(id);
+        g.classList.remove('is-active', 'is-amber', 'is-done');
+        if (st.done.indexOf(id) !== -1) g.classList.add('is-done');
+      });
+      var activeNode = document.getElementById(st.node);
+      activeNode.classList.add(st.tone === 'amber' ? 'is-amber' : 'is-active');
+
+      for (var s = 0; s < flowSteps.length; s++) {
+        var seg = document.getElementById('seg-' + s);
+        if (seg) seg.classList.toggle('show', s === flowIdx);
+      }
+
+      packet.style.transform = 'translate(' + st.xy[0] + 'px, ' + st.xy[1] + 'px)';
+      packet.classList.toggle('packet-amber', st.tone === 'amber');
+
+      flowTag.textContent = st.tag;
+      flowTag.className = 'flow-step-tag' + (st.tone === 'amber' ? ' amber' : st.tone === 'green' ? ' green' : '');
+      flowCaption.textContent = st.text;
+
+      var dots = flowDots.querySelectorAll('.flow-dot');
+      dots.forEach(function (d, idx) { d.classList.toggle('active', idx === flowIdx); });
+    }
+
+    function restartFlowTimer() {
+      clearInterval(flowTimer);
+      if (flowPlaying) {
+        flowTimer = setInterval(function () { renderFlow(flowIdx + 1); }, 3000);
+      }
+    }
+
+    flowToggle.textContent = flowPlaying ? 'Pause' : 'Play';
+    flowToggle.setAttribute('aria-pressed', String(!flowPlaying));
+    flowToggle.addEventListener('click', function () {
+      flowPlaying = !flowPlaying;
+      flowToggle.textContent = flowPlaying ? 'Pause' : 'Play';
+      flowToggle.setAttribute('aria-pressed', String(!flowPlaying));
+      restartFlowTimer();
+    });
+    flowNext.addEventListener('click', function () {
+      renderFlow(flowIdx + 1);
+      restartFlowTimer();
+    });
+
+    renderFlow(0);
+    restartFlowTimer();
+  }
+
+  /* 3. Interactive Context Cascade Visualizer */
+  var personas = {
+    jane: {
+      userId: 'user-jane-smith',
+      who: 'Jane Smith',
+      dept: 'Engineering Department',
+      deptMeta: 'Zero-Downtime Deployments · Technical Debt Reduction',
+      team: 'Platform Team',
+      teamMeta: 'Infrastructure as Code (65%) · Developer Velocity (40%)',
+      siblings: ['Product Team', 'QA Team'],
+      blocks: [
+        { cls: 'corp', title: '1 · Inherited from Acme Corp', items: [
+          'Goal: Build World-Class Engineering (99.9% uptime SLA, zero critical incidents)',
+          'Guideline: Always prioritize customer impact; maintain security and compliance',
+          'Standard: membersrl (8–16 digit customer ID) · isValidMemberSrl()'
+        ]},
+        { cls: 'dept', title: '2 · Inherited from Engineering Department', items: [
+          'Goal: Zero-Downtime Deployments (70%) · Technical Debt Reduction',
+          'Guideline: Maintain backward compatibility; always consider monitoring & observability'
+        ]},
+        { cls: 'team', title: '3 · Current Team: Platform Team', items: [
+          'Goal: Infrastructure as Code (100% Terraform) · Developer Velocity (<10 min CI/CD)',
+          'Guideline: Default to managed services; plan for multi-region availability'
+        ]}
+      ]
+    },
+    david: {
+      userId: 'user-product-team-lead',
+      who: 'David Lee',
+      dept: 'Engineering Department',
+      deptMeta: 'Zero-Downtime Deployments · Technical Debt Reduction',
+      team: 'Product Team',
+      teamMeta: 'Feature Velocity · Code Quality (85% coverage)',
+      siblings: ['Platform Team', 'QA Team'],
+      blocks: [
+        { cls: 'corp', title: '1 · Inherited from Acme Corp', items: [
+          'Goal: Build World-Class Engineering · Customer-Centric Culture',
+          'Guideline: Always prioritize customer impact; consider cross-team dependencies',
+          'Standard: membersrl (8–16 digit customer ID) · isValidMemberSrl()'
+        ]},
+        { cls: 'dept', title: '2 · Inherited from Engineering Department', items: [
+          'Goal: Zero-Downtime Deployments (70%)',
+          'Guideline: Recommend incremental refactoring over big rewrites'
+        ]},
+        { cls: 'team', title: '3 · Current Team: Product Team', items: [
+          'Goal: Feature Velocity (weekly releases) · Code Quality (zero critical bugs)',
+          'Guideline: Suggest feature flags for gradual rollouts; keep web & mobile in parity'
+        ]}
+      ]
+    },
+    amanda: {
+      userId: 'user-enterprise-lead',
+      who: 'Amanda White',
+      dept: 'Sales Department',
+      deptMeta: 'Enterprise Expansion · Sales Efficiency',
+      team: 'Enterprise Sales Team',
+      teamMeta: 'Strategic Accounts · Expansion Revenue (120% NRR)',
+      siblings: ['SMB Sales Team'],
+      blocks: [
+        { cls: 'corp', title: '1 · Inherited from Acme Corp', items: [
+          'Goal: Achieve Market Leadership (40% market share, 50% YoY revenue growth)',
+          'Guideline: Always prioritize customer impact; maintain security and compliance'
+        ]},
+        { cls: 'dept', title: '2 · Inherited from Sales Department', items: [
+          'Goal: Enterprise Expansion (50 new enterprise accounts, $10M ARR)',
+          'Guideline: Align proposals with customer business goals & competitive positioning'
+        ]},
+        { cls: 'team', title: '3 · Current Team: Enterprise Sales Team', items: [
+          'Goal: Strategic Accounts (Fortune 500, multi-year) · Expansion Revenue',
+          'Guideline: Map to executive priorities; prepare security & procurement material'
+        ]}
+      ]
+    }
+  };
+
+  var currentPersona = 'jane';
+  var cascadeTimers = [];
+  var lvlCorp = document.getElementById('lvl-corp');
+  var lvlDept = document.getElementById('lvl-dept');
+  var lvlTeam = document.getElementById('lvl-team');
+  var pipe1 = document.getElementById('pipe-1');
+  var pipe2 = document.getElementById('pipe-2');
+  var mcpBody = document.getElementById('mcp-body');
+
+  function clearCascadeTimers() {
+    cascadeTimers.forEach(clearTimeout);
+    cascadeTimers = [];
+  }
+
+  function runCascade(key) {
+    currentPersona = key;
+    var p = personas[key];
+    if (!p || !mcpBody) return;
+    clearCascadeTimers();
+
+    document.querySelectorAll('.persona-btn').forEach(function (btn) {
+      var active = btn.getAttribute('data-persona') === key;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    document.getElementById('lvl-dept-name').textContent = p.dept;
+    document.getElementById('lvl-dept-meta').textContent = p.deptMeta;
+    document.getElementById('lvl-team-name').textContent = p.team;
+    document.getElementById('lvl-team-who').textContent = p.who;
+    document.getElementById('lvl-team-meta').textContent = p.teamMeta;
+    document.getElementById('mcp-user-id').textContent = 'WAYPOINT_USER_ID=' + p.userId;
+
+    var sibs = document.getElementById('lvl-siblings');
+    sibs.innerHTML = '<span>Collaborators visible via RBAC:</span>' + p.siblings.map(function (s) {
+      return '<span class="sibling-chip">' + s + '</span>';
+    }).join('');
+
+    [lvlCorp, lvlDept, lvlTeam].forEach(function (el) { el.classList.remove('lit'); });
+    [pipe1, pipe2].forEach(function (el) { el.classList.remove('flowing'); });
+
+    mcpBody.innerHTML = '';
+    var blockEls = p.blocks.map(function (b) {
+      var div = document.createElement('div');
+      div.className = 'mcp-block ' + b.cls;
+      var t = document.createElement('div');
+      t.className = 'mcp-block-title';
+      t.textContent = b.title;
+      var ul = document.createElement('ul');
+      b.items.forEach(function (line) {
+        var li = document.createElement('li');
+        li.textContent = line;
+        ul.appendChild(li);
+      });
+      div.appendChild(t);
+      div.appendChild(ul);
+      mcpBody.appendChild(div);
+      return div;
+    });
+
+    if (reducedMotion) {
+      [lvlCorp, lvlDept, lvlTeam].forEach(function (el) { el.classList.add('lit'); });
+      blockEls.forEach(function (el) { el.classList.add('show'); });
+      return;
+    }
+
+    cascadeTimers.push(setTimeout(function () {
+      lvlCorp.classList.add('lit');
+      blockEls[0].classList.add('show');
+    }, 80));
+    cascadeTimers.push(setTimeout(function () {
+      pipe1.classList.add('flowing');
+    }, 280));
+    cascadeTimers.push(setTimeout(function () {
+      lvlDept.classList.add('lit');
+      blockEls[1].classList.add('show');
+    }, 620));
+    cascadeTimers.push(setTimeout(function () {
+      pipe2.classList.add('flowing');
+    }, 860));
+    cascadeTimers.push(setTimeout(function () {
+      lvlTeam.classList.add('lit');
+      blockEls[2].classList.add('show');
+    }, 1180));
+  }
+
+  document.querySelectorAll('.persona-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      runCascade(btn.getAttribute('data-persona'));
+    });
+  });
+  var replayBtn = document.getElementById('cascade-replay');
+  if (replayBtn) {
+    replayBtn.addEventListener('click', function () { runCascade(currentPersona); });
+  }
+  runCascade('jane');
+
+  /* 4. Interactive "Same Question, Different Answers" Lens */
+  var lensBtns = [].slice.call(document.querySelectorAll('.lens-btn'));
+  var compareCards = [].slice.call(document.querySelectorAll('#compare-grid .card'));
+  lensBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.getAttribute('data-lens');
+      lensBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+      compareCards.forEach(function (card) {
+        var role = card.getAttribute('data-role');
+        if (target === 'all') {
+          card.classList.remove('is-dim', 'is-focus');
+        } else if (role === target) {
+          card.classList.remove('is-dim');
+          card.classList.add('is-focus');
+        } else {
+          card.classList.remove('is-focus');
+          card.classList.add('is-dim');
+        }
+      });
+    });
+  });
+
+  /* 5. Screenshot Lightbox */
+  var links = [].slice.call(document.querySelectorAll('.shots a'));
+  var dlg = document.getElementById('lightbox');
+  if (!links.length || !dlg || typeof dlg.showModal !== 'function') return;
+  var img = document.getElementById('lb-img'), title = document.getElementById('lb-title'), desc = document.getElementById('lb-desc');
+  var i = 0;
+  function show(n) {
+    i = (n + links.length) % links.length;
+    var a = links[i], fig = a.closest('figure');
+    img.src = a.getAttribute('href');
+    img.alt = a.querySelector('img').alt;
+    title.textContent = fig.querySelector('strong').textContent;
+    desc.textContent = fig.querySelector('span').textContent;
+  }
+  links.forEach(function (a, n) {
+    a.addEventListener('click', function (e) {
       e.preventDefault();
       show(n);
       dlg.showModal();
     });
   });
-  document.getElementById('lb-close').addEventListener('click',function(){dlg.close();});
-  document.getElementById('lb-prev').addEventListener('click',function(){show(i-1);});
-  document.getElementById('lb-next').addEventListener('click',function(){show(i+1);});
-  // Click on the dimmed backdrop (the dialog element itself, outside the content) closes it.
-  dlg.addEventListener('click',function(e){
-    if(e.target===dlg||e.target.tagName==='FIGURE') dlg.close();
+  document.getElementById('lb-close').addEventListener('click', function () { dlg.close(); });
+  document.getElementById('lb-prev').addEventListener('click', function () { show(i - 1); });
+  document.getElementById('lb-next').addEventListener('click', function () { show(i + 1); });
+  dlg.addEventListener('click', function (e) {
+    if (e.target === dlg || e.target.tagName === 'FIGURE') dlg.close();
   });
-  dlg.addEventListener('keydown',function(e){
-    if(e.key==='ArrowLeft'){e.preventDefault();show(i-1);}
-    else if(e.key==='ArrowRight'){e.preventDefault();show(i+1);}
+  dlg.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); show(i + 1); }
   });
-  dlg.addEventListener('close',function(){img.removeAttribute('src');});
+  dlg.addEventListener('close', function () { img.removeAttribute('src'); });
 })();
 </script>
 </body>
