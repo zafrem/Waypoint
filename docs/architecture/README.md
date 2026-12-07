@@ -8,6 +8,8 @@ Waypoint is an MCP server that provides organizational goal context to AI assist
 - **AI Guidelines**: Specify guidelines at each organizational level that inform AI recommendations
 - **Cross-Team Visibility**: Search and explore goals from collaborator teams
 - **Strategic Alignment**: Ensure individual contributions align with organizational objectives
+- **Web UI**: Manage organizations, users, goals, templates and data
+- **Agent Workspaces**: Run per-organization agents that pass topics to each other (see below)
 
 ## Project Structure
 
@@ -33,10 +35,16 @@ waypoint/
 │   │   ├── index.ts             # Server setup
 │   │   ├── resources/           # MCP resources
 │   │   └── tools/               # MCP tools
+│   ├── web/                     # Fastify web UI (routes, middleware, EJS views)
 │   └── services/                # Business logic
-│       └── context.ts           # User context aggregation
-├── scripts/
-│   └── seed.js                  # Database seeding script
+│       ├── context.ts           # User context aggregation
+│       ├── agentRunner.ts       # Runs agent commands and captures output
+│       ├── topics.ts            # Workspaces, topics and handoffs
+│       ├── orgTemplates.ts      # Organization templates
+│       ├── standardsSkill.ts    # Vocabulary exported as a skill
+│       └── password.ts          # Password hashing and login throttle
+├── public/                      # CSS and browser scripts
+├── scripts/                     # init, set-password, seed, export, import
 ├── package.json
 └── tsconfig.json
 ```
@@ -50,7 +58,7 @@ waypoint/
 - **Templating:** EJS
 - **Frontend:** Vanilla CSS (CSS Variables), Alpine.js (layout), Plain JS
 - **Validation:** Zod
-- **Auth (MVP):** Environment variable for user ID
+- **Auth:** MCP uses an environment variable for the user ID; the web UI uses sessions, with passwords required for admins
 
 ## Database Schema
 
@@ -106,6 +114,27 @@ waypoint/
 | status | TEXT | pending, answered, closed |
 | created_at | TEXT | Creation timestamp |
 | updated_at | TEXT | Last update timestamp |
+
+### Later additions
+
+| Table / column | Purpose |
+|----------------|---------|
+| `organizations.is_ai`, `.agent`, `.workspace_status` | AI units, their agent (`claude` or `agy`), and workspace state |
+| `organizations.standards`, `goals.standards` | Terminology and coding standards |
+| `users.password_hash`, `.must_change_password` | Web password login |
+| `topics`, `topic_events` | Work passed between units, with history |
+| `org_templates` | Saved organization setups (YAML) |
+
+The full definition is in `src/db/schema.ts`.
+
+## Agent Workspaces
+
+1. A topic is queued for an AI unit.
+2. The runner starts that unit's configured command without a shell, with the prompt (inherited guidelines, goals, vocabulary, topic history) on stdin and no `WAYPOINT_*` variables in its environment.
+3. The agent ends its answer with a block tagged with a random per-run id: done, pass to a unit, or escalate, plus optional new topics.
+4. Waypoint applies it. Missing or unclear answers, failures, and more than 8 handoffs go to the manager.
+
+Run output is held in memory; topics and their history are stored.
 
 ## RBAC Permission Matrix
 

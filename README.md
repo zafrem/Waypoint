@@ -4,7 +4,15 @@
 
 # Waypoint
 
-Define the organization's goals hierarchically and inject them into AI assistants through Model Context Protocol (MCP) to ensure that individual work aligns with the organization's direction.
+Define the organization's goals hierarchically and inject them into AI assistants through Model Context Protocol (MCP) to ensure that individual work aligns with the organization's direction. It can also run AI agents for parts of that organization and pass work between them.
+
+## What it does
+
+- **Goal context over MCP:** goals, AI guidelines, execution plans and gray areas, inherited down the organization tree.
+- **Shared vocabulary:** terminology and coding standards in Fideslang-style YAML, exportable as a [Claude Code skill](#use-as-a-skill-no-mcp-needed).
+- **[Workspaces](#workspaces-and-topics):** AI units (for example Planning, Development, QA) with live terminals, passing topics to each other and to you.
+- **[Agents per organization](#organization-agents):** Claude Code or Antigravity (`agy`), opt-in on the server.
+- **[Templates](#organization-templates):** save an organization setup and reuse or share it.
 
 ## The Purpose Behind the Development
 
@@ -59,6 +67,8 @@ export WAYPOINT_SESSION_SECRET=$(openssl rand -hex 32)
 docker compose up -d
 ```
 
+> **The latest published image is `0.1.1`.** It predates password login, workspaces, agents and templates described here (it signs users in by email only). Until a newer release is tagged, use a source install for those, or build the image yourself with `docker build -t waypoint .`.
+
 The image is [`zafrem/waypoint`](https://hub.docker.com/r/zafrem/waypoint) (built by the release workflow on each `v*` tag); data lives in the `waypoint-data` volume. The initial admin is created on first start: log in as `admin` / `password` and change the password when asked (or set `WAYPOINT_ADMIN_EMAIL` and `WAYPOINT_ADMIN_PASSWORD` beforehand). Because the container listens on all interfaces, sign in and change the default password right after starting it. The container runs the web UI only. To attach an MCP client to it, run the stdio server inside the container:
 
 ```json
@@ -95,6 +105,10 @@ WAYPOINT_DB_PATH=./waypoint.db
 
 # First run only: create the initial admin when the database has no users
 WAYPOINT_ADMIN_EMAIL=you@example.com
+
+# Agents (off by default); see "Organization agents"
+WAYPOINT_AGENTS_ENABLED=false
+WAYPOINT_AGENT_PROJECTS=
 
 # Web UI host/port (defaults 127.0.0.1 / 3000), session secret, and MCP on/off
 WAYPOINT_WEB_HOST=127.0.0.1
@@ -156,13 +170,15 @@ WAYPOINT_USER_ID=user-jane-smith npx @modelcontextprotocol/inspector node dist/i
 
 ## Screenshots
 
-The web UI for managing organizations, users, goals and settings (shown with the seeded sample data).
+The web UI, shown with the seeded sample data. The workspace board uses a scripted demo agent.
 
 | | |
 |---|---|
+| <img src="images/waypoint_workspace_board.jpg" alt="Workspace board"><br><b>Workspace board</b><br>A topic travels from Planning to Development to QA, then waits for your decision; each unit has its own terminal. | <img src="images/waypoint_workspaces.jpg" alt="Workspaces"><br><b>Workspaces</b><br>Open, pause or close workspaces, or create one with its AI units. |
+| <img src="images/waypoint_templates.jpg" alt="Templates"><br><b>Templates</b><br>Create organizations from saved setups, or load and save them as YAML files. | <img src="images/waypoint_app_settings.jpg" alt="App settings"><br><b>App settings</b><br>Server configuration, data export and import, and custom settings. |
 | <img src="images/waypoint_dashboard.jpg" alt="Dashboard"><br><b>Dashboard</b><br>Totals and the expandable organization hierarchy, with each team’s leader and goal counts. | <img src="images/waypoint_organizations.jpg" alt="Organizations"><br><b>Organizations</b><br>Every organization in the tree, with its description and quick links to view or edit. |
 | <img src="images/waypoint_users.jpg" alt="Users"><br><b>Users</b><br>All users with their organization and system role. | <img src="images/waypoint_admin_dashboard.jpg" alt="Admin dashboard"><br><b>Admin dashboard</b><br>Quick actions to add or import personnel and to create and manage goals. |
-| <img src="images/waypoint_app_settings.jpg" alt="App settings"><br><b>App settings</b><br>Server configuration and custom application-wide settings. | <img src="images/waypoint_preferences.jpg" alt="User preferences"><br><b>User preferences</b><br>Theme, default goal visibility, locale, timezone and notifications. |
+| <img src="images/waypoint_preferences.jpg" alt="User preferences"><br><b>User preferences</b><br>Theme, default goal visibility, locale, timezone and notifications. | |
 
 ## MCP Resources & Tools
 
@@ -227,7 +243,7 @@ WAYPOINT_AGENTS_ENABLED=true npm start
 ```
 
 - By default this runs [Claude Code](https://docs.claude.com/en/docs/claude-code) in print mode (`claude -p`), which must be installed and signed in on the server. Change it with `WAYPOINT_AGENT_COMMAND`; any program that reads a prompt from stdin works. The Docker image does not include an agent CLI.
-- Each organization gets its own working directory under `agent-workspaces/`, one run at a time, with a 10 minute time limit (`WAYPOINT_AGENT_TIMEOUT_SECONDS`).
+- Each organization runs one agent at a time, in its own directory under `agent-workspaces/` (units running topics share their workspace's directory), with a 10 minute time limit (`WAYPOINT_AGENT_TIMEOUT_SECONDS`).
 - **Each organization has its own agent**: choose Claude Code or Antigravity (`agy`) on its edit page. Their commands are set with `WAYPOINT_AGENT_COMMAND` and `WAYPOINT_AGY_COMMAND`.
 - To work on a real project, set `WAYPOINT_AGENT_PROJECTS="Waypoint=/path/to/Waypoint"`. The organization of that name and its units then run in that folder, one agent at a time. To let them edit files, add `--permission-mode acceptEdits` to the Claude command and `--mode accept-edits` to the agy command.
 - The **Agents** page opens several AI organizations side by side, each with its own task and output (at most 4 running at once, `WAYPOINT_AGENT_MAX_CONCURRENT`).
@@ -240,13 +256,16 @@ Save an organization's guidelines, standards, AI flag and (optionally) sub-organ
 
 ### Workspaces and topics
 
-A workspace is any organization with AI organizations below it, for example a project with **Planning**, **Development** and **QA** units. Open it under **Workspaces**: you are the manager, each unit has its own live terminal, and work moves between them as **topics**.
+A workspace is any organization with AI organizations below it, for example a project with **Planning**, **Development** and **QA** units. Create one under **Workspaces** (name it and list its units, or start from a template). You are the manager, each unit has its own live terminal, and work moves between them as **topics**. Topics run only when agents are [enabled](#organization-agents).
+
+- **Pause** stops running agents and puts their topics back in the queue; **Close** turns the workspace into a read-only archive until reopened.
+- **Rename** a unit from its terminal's title bar. Names are unique within a workspace because agents hand topics over by name.
 
 - Send a topic to a unit, then **Run now**, or turn on **Auto-run queued topics** (off by default and after every restart).
 - When an agent finishes, it marks the topic done, passes it to another unit (or back), or escalates it to you. It can also open further topics. Failed or unclear runs come to you.
 - Agents are told to escalate deployments, spending, deletion and other hard-to-undo actions. This is an instruction, not a technical barrier: the real limit is what permissions the agent command has.
 - After 8 handoffs without you, a topic stops and waits for you.
-- You can add an AI unit (for example DevOps) from the board. Units of a workspace share one working directory, so two of them can edit the same files.
+- You can add an AI unit (for example DevOps) from the board. Units of a workspace share one working directory. In a configured project folder they take turns; otherwise two of them can edit the same files at once.
 - By default `claude -p` cannot edit files without permission. To let development units change code, set for example `WAYPOINT_AGENT_COMMAND="claude -p --output-format stream-json --verbose --permission-mode acceptEdits"`.
 
 ## Quarterly and Annual Goals
@@ -288,7 +307,13 @@ Admins can switch off the MCP side (the `waypoint://context/current_user` resour
 | `npm run build` | Compile TypeScript to JavaScript |
 | `npm run start` | Start the MCP server |
 | `npm run dev` | Build and start in one command |
-| `npm run seed` | Populate database with example data |
+| `npm run seed` | Wipe the database and load example data |
+| `npm run init` | Create the first admin on an empty database |
+| `npm run set-password` | Set or reset a user's password |
+| `npm run export` / `import` | Back up or restore all data as JSON |
+| `npm run export:skill` | Write an organization's vocabulary as a Claude Code skill |
+| `npm test` | Build and run the tests |
+| `./waypoint.sh start` | Run the web UI in the background (also `stop`, `restart`, `status`, `logs`) |
 
 ## Sample Users
 

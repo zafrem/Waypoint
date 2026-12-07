@@ -10,6 +10,7 @@ import { createOrganization } from '../models/organization.js';
 import { exportToJson, importFromJson } from '../db/json-data.js';
 import {
   addUnit,
+  renameUnit,
   createTopic,
   createWorkspace,
   dispatchTopic,
@@ -240,5 +241,17 @@ test('Workspaces and topics', async (t) => {
   delete process.env.WAYPOINT_AGENT_COMMAND;
   delete process.env.WAYPOINT_AGENT_WORKDIR;
   rmSync(dir, { recursive: true, force: true });
+  teardownTestDb();
+});
+
+test('Unit titles can be renamed, staying unique within the workspace', () => {
+  setupTestDb();
+  const project = createOrganization({ name: 'Titles' });
+  const ui = addUnit(project.id, 'UI', '');
+  addUnit(project.id, 'Logic', '');
+  assert.strictEqual(renameUnit(project.id, ui.id, ' Frontend ').name, 'Frontend');
+  assert.throws(() => renameUnit(project.id, ui.id, 'logic'), /already exists/);
+  assert.throws(() => renameUnit(project.id, ui.id, '  '), /Give the unit a name/);
+  assert.throws(() => renameUnit(project.id, ORG_IDS.PRODUCT, 'x'), /AI unit of this workspace/);
   teardownTestDb();
 });

@@ -1403,3 +1403,15 @@ code {
     width: 100%;
   }
 }
+
+.unit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Component display rules must not reveal elements marked hidden */
+[hidden] {
+  display: none !important;
+}

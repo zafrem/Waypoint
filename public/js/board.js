@@ -19,7 +19,7 @@
   const btnClose = document.getElementById('btn-close');
   const btnReopen = document.getElementById('btn-reopen');
 
-  const mounted = new Set();
+  const mounted = new Map(); // unit id -> title element
   let units = [];
   let workspaceStatus = board.dataset.status || 'active';
   let latestTopics = [];
@@ -119,6 +119,23 @@
     return details;
   }
 
+  // One terminal per unit, with its title editable in place.
+  function addPanel(unit) {
+    const title = el('h2', {});
+    const rename = el('button', { type: 'button', className: 'btn btn-sm btn-secondary', textContent: 'Rename' });
+    rename.addEventListener('click', () => {
+      const current = units.find((u) => u.id === unit.id)?.name ?? unit.name;
+      const name = window.prompt('New title for this unit', current);
+      if (name !== null && name.trim() !== current) send(base + '/units/' + unit.id + '/rename', { name });
+    });
+    const edit = el('a', { href: '/organizations/' + unit.id + '/edit', className: 'btn btn-sm btn-secondary', textContent: 'Edit' });
+    const body = el('div', { className: 'card-body' });
+    panels.append(el('div', { className: 'card' },
+      el('div', { className: 'card-header unit-header' }, title, el('span', {}, rename, ' ', edit)), body));
+    mounted.set(unit.id, title);
+    mount(body, unit.id, { watch: true });
+  }
+
   function render(state) {
     units = state.units;
     latestTopics = state.topics;
@@ -131,11 +148,8 @@
     if (units.some((u) => u.id === selected)) toSelect.value = selected;
 
     for (const unit of units) {
-      if (mounted.has(unit.id)) continue;
-      mounted.add(unit.id);
-      const body = el('div', { className: 'card-body' });
-      panels.append(el('div', { className: 'card' }, el('div', { className: 'card-header' }, el('h2', { textContent: unit.name + ' · ' + unit.agent })), body));
-      mount(body, unit.id, { watch: true });
+      if (!mounted.has(unit.id)) addPanel(unit);
+      mounted.get(unit.id).textContent = unit.name + ' · ' + unit.agent;
     }
 
     // Redraw only on change, and not while a note is being typed.

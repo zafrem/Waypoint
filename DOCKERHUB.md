@@ -1,6 +1,8 @@
 # Waypoint
 
-Define your organization's goals hierarchically and give them to AI assistants through the Model Context Protocol (MCP), so individual work stays aligned with the organization's direction. Also holds shared terminology and coding standards, exportable as a Claude Code skill.
+Define your organization's goals hierarchically and give them to AI assistants through the Model Context Protocol (MCP), so individual work stays aligned with the organization's direction. Also holds shared terminology and coding standards (exportable as a Claude Code skill), organization templates, and workspaces where AI units pass work to each other.
+
+The image contains no agent CLI, so running agents needs a source install.
 
 Source, docs and releases: https://github.com/zafrem/Waypoint
 
@@ -37,6 +39,7 @@ docker exec -i -e WAYPOINT_MCP_ENABLED=true -e WAYPOINT_WEB_ENABLED=false \
 | `WAYPOINT_ADMIN_EMAIL`, `WAYPOINT_ADMIN_PASSWORD` | Login and password of the initial admin (default `admin` / `password`, changed at first login) |
 | `WAYPOINT_ADMIN_NAME`, `WAYPOINT_ORG_NAME` | Admin name and root organization name |
 | `WAYPOINT_SESSION_SECRET` | Session secret (required, long random value) |
+| `WAYPOINT_ALLOW_REMOTE_ORG_MANAGEMENT` | `true` to create/delete organizations from the browser (container traffic counts as remote) |
 | `WAYPOINT_DB_PATH` | Defaults to `/data/waypoint.db` (mount a volume at `/data`) |
 
 Tags: `latest` and one per release (e.g. `0.1.0`). Platforms: `linux/amd64`, `linux/arm64`.

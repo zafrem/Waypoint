@@ -6,6 +6,7 @@ import { WorkspaceStatus } from '../../models/types.js';
 import { listTemplates } from '../../services/orgTemplates.js';
 import {
   addUnit,
+  renameUnit,
   createTopic,
   createWorkspace,
   dispatchTopic,
@@ -126,6 +127,15 @@ export async function workspacesRoutes(server: FastifyInstance): Promise<void> {
 
   server.post<{ Params: { id: string }; Body: Body }>('/workspaces/:id/units', { preHandler: [...write.preHandler, orgManagementMiddleware] }, async (request, reply) =>
     attempt(reply, () => addUnit(request.params.id, text(request.body.name), text(request.body.guidelines), text(request.body.agent)))
+  );
+
+  server.post<{ Params: { id: string; unitId: string }; Body: Body }>(
+    '/workspaces/:id/units/:unitId/rename',
+    write,
+    async (request, reply) =>
+      attempt(reply, () => {
+        renameUnit(request.params.id, request.params.unitId, text(request.body.name));
+      })
   );
 
   server.post<{ Params: { id: string }; Body: Body }>('/workspaces/:id/auto', write, async (request, reply) =>

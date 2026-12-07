@@ -492,6 +492,18 @@ function pump(workspaceId: string): void {
   }
 }
 
+/** Rename a unit. Names stay unique within a workspace because agents hand topics over by name. */
+export function renameUnit(workspaceId: string, orgId: string, name: string): Organization {
+  const next = name.trim();
+  if (!next) throw new Error('Give the unit a name.');
+  const units = workspaceUnits(workspaceId);
+  if (!units.some((o) => o.id === orgId)) throw new Error('Choose an AI unit of this workspace.');
+  if (units.some((o) => o.id !== orgId && o.name.toLowerCase() === next.toLowerCase())) {
+    throw new Error('A unit with that name already exists.');
+  }
+  return updateOrganization(orgId, { name: next })!;
+}
+
 /** Spin up a new AI unit directly under the workspace. */
 export function addUnit(workspaceId: string, name: string, guidelines: string, agent?: string): Organization {
   assertWorkspaceOpen(workspaceId, 'mutate');

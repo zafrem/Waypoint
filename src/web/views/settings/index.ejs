@@ -72,7 +72,7 @@ ${user && user.isAdmin ? `
     <p>Download everything (organizations, users, goals, plans, standards, roles) as one JSON file to back it up or share it with another Waypoint instance.</p>
     <p><a href="/settings/export" class="btn btn-primary">Export Data (JSON)</a></p>
     <hr>
-    <p><strong>Import</strong> replaces <em>all</em> current data and signs everyone out. The file must contain an admin user.</p>
+    <p><strong>Import</strong> replaces <em>all</em> current data and signs everyone out. The file must contain an admin who already has a password here.</p>
     <input type="file" id="import-file" accept="application/json,.json">
     <button type="button" class="btn btn-danger" id="import-btn">Import Data</button>
     <p id="import-msg" class="text-muted"></p>
