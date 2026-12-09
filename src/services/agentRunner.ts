@@ -71,6 +71,34 @@ export function buildAgentPrompt(orgId: string, task: string, viewer: User): str
   return parts.join('\n\n');
 }
 
+/** Claude Code style: "● " leads each message, continuation lines are indented under it. */
+function bullet(text: string): string {
+  if (!text) return '';
+  return `● ${text.split('\n').join('\n  ')}\n`;
+}
+
+function toolArgument(input: any): string {
+  if (!input || typeof input !== 'object') return '';
+  for (const key of ['command', 'file_path', 'path', 'pattern', 'url', 'description', 'prompt']) {
+    if (typeof input[key] === 'string') return input[key].split('\n')[0].slice(0, 160);
+  }
+  return JSON.stringify(input).slice(0, 160);
+}
+
+const RESULT_LINES = 5;
+
+/** A tool result hangs under its call as "  ⎿  ...", shortened like Claude Code does. */
+function toolResult(content: unknown): string {
+  const text = Array.isArray(content)
+    ? content.map((part: any) => (typeof part?.text === 'string' ? part.text : '')).join('\n')
+    : typeof content === 'string' ? content : JSON.stringify(content ?? '');
+  const lines = text.replace(/\s+$/, '').split('\n');
+  if (!lines[0]) return '';
+  const shown = lines.slice(0, RESULT_LINES).map((line, i) => `${i === 0 ? '  ⎿  ' : '     '}${line.slice(0, 200)}`);
+  if (lines.length > RESULT_LINES) shown.push(`     … +${lines.length - RESULT_LINES} lines`);
+  return shown.join('\n') + '\n';
+}
+
 /** Turn one line of agent output into terminal text. Claude's stream-json events are summarised. */
 export function formatOutputLine(line: string): string {
   let event: any;
@@ -84,8 +112,8 @@ export function formatOutputLine(line: string): string {
   if (event.type === 'assistant') {
     return (event.message?.content ?? [])
       .map((block: any) => {
-        if (block.type === 'text') return `${block.text}\n`;
-        if (block.type === 'tool_use') return `$ ${block.name} ${JSON.stringify(block.input).slice(0, 300)}\n`;
+        if (block.type === 'text') return bullet(String(block.text ?? '').trim());
+        if (block.type === 'tool_use') return bullet(`${block.name}(${toolArgument(block.input)})`);
         return '';
       })
       .join('');
@@ -93,10 +121,7 @@ export function formatOutputLine(line: string): string {
   if (event.type === 'user') {
     return (Array.isArray(event.message?.content) ? event.message.content : [])
       .filter((block: any) => block.type === 'tool_result')
-      .map((block: any) => {
-        const text = typeof block.content === 'string' ? block.content : JSON.stringify(block.content);
-        return `  ${(text ?? '').slice(0, 500)}\n`;
-      })
+      .map((block: any) => toolResult(block.content))
       .join('');
   }
   if (event.type === 'result') return event.is_error ? `error: ${event.result ?? event.subtype}\n` : '';

@@ -109,8 +109,10 @@ test('Organization agents', async (t) => {
 
   await t.test('stream-json events become terminal text; other output passes through', () => {
     const event = { type: 'assistant', message: { content: [{ type: 'text', text: 'Hi' }, { type: 'tool_use', name: 'Read', input: { f: 1 } }] } };
-    assert.strictEqual(formatOutputLine(JSON.stringify(event)), 'Hi\n$ Read {"f":1}\n');
+    assert.strictEqual(formatOutputLine(JSON.stringify(event)), '● Hi\n● Read({"f":1})\n');
     assert.strictEqual(formatOutputLine('plain text'), 'plain text\n');
+    const result = { type: 'user', message: { content: [{ type: 'tool_result', content: 'a\nb\nc\nd\ne\nf\ng' }] } };
+    assert.strictEqual(formatOutputLine(JSON.stringify(result)), '  ⎿  a\n     b\n     c\n     d\n     e\n     … +2 lines\n');
   });
 
   await server.close();

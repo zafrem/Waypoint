@@ -13,6 +13,61 @@
     return Object.assign(document.createElement(tag), props);
   }
 
+  // Terminal rendering: lines are styled by their Claude Code style prefix, ANSI colours become spans.
+  // Everything goes through textContent, so agent output stays inert.
+  const ANSI = /\x1b\[([0-9;?]*)([A-Za-z])/g;
+  const COLOURS = { 30: 'k', 31: 'r', 32: 'g', 33: 'y', 34: 'b', 35: 'm', 36: 'c', 37: 'w', 90: 'dim' };
+
+  function styleLine(line, text) {
+    if (/^● \w[\w.:-]*\(/.test(text)) line.classList.add('term-tool');
+    else if (text.startsWith('● ')) line.classList.add('term-msg');
+    else if (/^\s+⎿/.test(text)) line.classList.add('term-result');
+    else if (/^\s+… \+\d+ lines/.test(text)) line.classList.add('term-result');
+    else if (/^error:/i.test(text)) line.classList.add('term-error');
+    else if (text.startsWith('> ')) line.classList.add('term-prompt');
+  }
+
+  function appendAnsi(line, text) {
+    let classes = [];
+    let last = 0;
+    const put = (chunk) => {
+      if (!chunk) return;
+      if (!classes.length) return line.append(chunk);
+      line.append(element('span', { className: classes.join(' '), textContent: chunk }));
+    };
+    for (const match of text.matchAll(ANSI)) {
+      put(text.slice(last, match.index));
+      last = match.index + match[0].length;
+      if (match[2] !== 'm') continue; // only colours; cursor movement is ignored
+      for (const code of (match[1] || '0').split(';').map(Number)) {
+        if (code === 0) classes = [];
+        else if (code === 1) classes.push('term-bold');
+        else if (code === 2) classes.push('term-dim');
+        else if (code === 39) classes = classes.filter((c) => !c.startsWith('term-fg-'));
+        else if (COLOURS[code]) classes.push('term-fg-' + COLOURS[code]);
+      }
+    }
+    put(text.slice(last));
+  }
+
+  // Appends text to the terminal element, continuing an unfinished last line.
+  function write(terminal, text) {
+    const parts = text.split('\n');
+    parts.forEach((part, index) => {
+      let line = terminal.lastElementChild;
+      if (!line || line.dataset.done) {
+        line = element('div', { className: 'term-line' });
+        terminal.append(line);
+      }
+      if (part) {
+        line.raw = (line.raw || '') + part.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
+        appendAnsi(line, part);
+        styleLine(line, line.raw);
+      }
+      if (index < parts.length - 1) line.dataset.done = '1';
+    });
+  }
+
   // Build a panel inside root. Returns a function that stops following (the run itself continues).
   function mount(root, org, { watch = false } = {}) {
     const task = element('textarea', { rows: 3, placeholder: "What should this organization's agent do?" });
@@ -23,11 +78,17 @@
     history.setAttribute('aria-label', 'Previous runs');
     const status = element('span', { className: 'text-muted' });
     status.setAttribute('role', 'status');
-    const terminal = element('pre', { className: 'terminal', tabIndex: 0 });
+    const terminal = element('div', { className: 'terminal', tabIndex: 0 });
+    terminal.setAttribute('role', 'log');
     terminal.setAttribute('aria-label', 'Agent output');
+    const working = element('div', { className: 'term-working', hidden: true });
+    const frame = element('div', { className: 'term-window' });
+    const bar = element('div', { className: 'term-bar' });
+    bar.append(element('span', { className: 'term-dots' }), element('span', { className: 'term-title', textContent: 'agent' }));
+    frame.append(bar, terminal, working);
     const group = element('div', { className: 'form-group' });
     group.append(task);
-    root.append(group, runButton, ' ', stopButton, ' ', history, ' ', status, terminal);
+    root.append(group, runButton, ' ', stopButton, ' ', history, ' ', status, frame);
 
     let current = null; // { id, offset }
     let timer = null;
@@ -39,21 +100,38 @@
         if (closed || run !== current) return; // closed, or another run was selected meanwhile
         const atBottom = terminal.scrollHeight - terminal.scrollTop - terminal.clientHeight < 20;
         // Strip ANSI colour codes; textContent keeps agent output inert.
-        terminal.textContent += data.output.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
+        write(terminal, data.output);
         if (atBottom) terminal.scrollTop = terminal.scrollHeight;
         run.offset = data.offset;
         status.textContent = data.status.replace('_', ' ');
         stopButton.disabled = data.status !== 'running';
+        showWorking(data.status === 'running');
         if (data.status === 'running') timer = setTimeout(() => poll(run), 1000);
       } catch (error) {
         status.textContent = error.message;
       }
     }
 
+    let ticker = null;
+    function showWorking(on) {
+      clearInterval(ticker);
+      working.hidden = !on;
+      if (!on) return;
+      const frames = ['✻', '✽', '✶', '✳', '✢'];
+      const began = Date.now();
+      let n = 0;
+      const draw = () => {
+        working.textContent = frames[n++ % frames.length] + ' Working… (' + Math.floor((Date.now() - began) / 1000) + 's · esc to interrupt)';
+      };
+      draw();
+      ticker = setInterval(draw, 400);
+    }
+
     function follow(id, taskText) {
       clearTimeout(timer);
       current = { id, offset: 0 };
-      terminal.textContent = '> ' + taskText + '\n\n';
+      terminal.replaceChildren();
+      write(terminal, '> ' + taskText + '\n\n');
       poll(current);
     }
 
@@ -106,7 +184,7 @@
     }
     refresh();
 
-    return () => { closed = true; clearTimeout(timer); clearTimeout(watcher); };
+    return () => { closed = true; clearTimeout(timer); clearInterval(ticker); clearTimeout(watcher); };
   }
 
   window.waypointAgent = { mount, api };
